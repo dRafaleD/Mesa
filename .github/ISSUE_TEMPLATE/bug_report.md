@@ -1,6 +1,6 @@
 ---
 name: Bug report
-about: Report a defect or regression in Trackher
+about: Report a defect or regression in Mesa
 title: "[Bug] "
 labels: bug
 assignees: ''
@@ -28,7 +28,7 @@ What happened instead?
 
 - OS:
 - Python version:
-- Trackher version or commit:
+- Mesa version or commit:
 
 ## Additional Context
 

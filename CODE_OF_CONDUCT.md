@@ -2,7 +2,7 @@
 
 ## Our Standard
 
-We want Trackher to be a respectful, safe, and constructive open-source project.
+We want Mesa to be a respectful, safe, and constructive open-source project.
 
 Examples of positive behavior:
 

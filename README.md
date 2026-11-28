@@ -1,20 +1,20 @@
 <p align="center">
-  <img src="assets/trackher-banner.png" alt="Trackher - Digital Footprint & Privacy Toolkit" width="920">
+  <img src="assets/mesa-banner.png" alt="Mesa - Digital Footprint & Privacy Toolkit" width="920">
 </p>
 
-# Trackher
+# Mesa
 
-Trackher is an open-source Python Digital Footprint & Privacy Toolkit for
+Mesa is an open-source Python Digital Footprint & Privacy Toolkit for
 reviewing parts of your own digital footprint and cleaning selected local
 traces on your own devices. It ships with both a CLI and a GUI, and it is
 designed around cautious, evidence-based checks instead of aggressive or
 side-effectful probing.
 
-> Trackher should only be used on accounts, usernames, and devices that belong
+> Mesa should only be used on accounts, usernames, and devices that belong
 > to you, or for which you have explicit permission. See
 > [ETHICS.md](ETHICS.md) for the usage policy.
 
-## Why Trackher
+## What Mesa does
 
 - CLI + GUI
 - Username OSINT across public profile patterns
@@ -31,15 +31,15 @@ side-effectful probing.
 - Windows, macOS, and Linux support
 - Scheduled cleanup support for Windows Task Scheduler, macOS `launchd`, and Linux `cron`
 
-## CLI and GUI preview
+## CLI and GUI
 
 ### Terminal home
 
 The interactive CLI opens with a neofetch-style radar, runtime information,
-and a numbered menu. Run `trackher --menu`; use `--no-animation` for a static
+and a numbered menu. Run `mesa --menu`; use `--no-animation` for a static
 entrance. Piped output remains noninteractive.
 
-![Trackher CLI: radar, runtime details, and numbered main menu](assets/screenshots/cli-home.png)
+![Mesa terminal menu](assets/screenshots/mesa-cli.png)
 
 ### OSINT workspace
 
@@ -47,21 +47,18 @@ The desktop interface groups search controls, live progress, status counters,
 and filterable results. Select a result to inspect its evidence. Public-source
 research is available from the selector beside **Kaynakları araştır**.
 
-![Trackher GUI: username and email search, public-source research, status counters, and result filters](assets/screenshots/gui-osint.jpg)
+![Mesa OSINT workspace](assets/screenshots/mesa-gui-osint.png)
 
 ### Investigation workspace
 
 The **Araştırma** tab keeps local cases, finding reviews, notes, relationship
 maps, comparisons, timelines, and scan controls together.
 
-![Trackher GUI: local investigation cases and finding-review workspace](assets/screenshots/gui-research.jpg)
-
-GUI screenshots show the application before a scan; they contain no sample
-findings. The CLI image renders the application's terminal menu.
+![Mesa investigation workspace](assets/screenshots/mesa-gui-research.png)
 
 ## Safety Model
 
-Trackher is intentionally conservative.
+Mesa is intentionally conservative.
 
 Cleanup refuses symlinks, junctions and other reparse points. Secure deletion
 uses one verified regular-file handle for every overwrite pass, rather than
@@ -85,14 +82,14 @@ compressed responses are treated as unknown instead of decoded without a bound.
 
 ### Terminal home
 
-Run `trackher` or `trackher --menu` in an interactive terminal to open the
+Run `mesa` or `mesa --menu` in an interactive terminal to open the
 numbered Turkish menu. Its built-in neofetch-style layout places a radar emblem
 beside system/runtime/catalog information, with a short scan/decode entrance.
 It does not require the external neofetch command. Select 1–9, enter the target,
 and return to the menu after the operation; use `?` for help and `0` to exit.
 Existing CLI flags and cleanup commands remain available through `--help`.
 
-Use `--no-animation` or `TRACKHER_NO_ANIMATION=1` for a static entrance;
+Use `--no-animation` or `MESA_NO_ANIMATION=1` for a static entrance;
 `--no-color` / `NO_COLOR` suppress colors and the entrance animation.
 Redirected output, noninteractive stdin and dumb terminals never animate or
 wait for menu input. `--version`, `--help` and GUI startup do not play the boot.
@@ -135,23 +132,23 @@ Use `--profile` to choose how broad a scan should be.
 
 ### Scan History + Diff
 
-Trackher stores normalized local snapshots and compares each scan against the
+Mesa stores normalized local snapshots and compares each scan against the
 previous matching scan.
 
 - Use `--no-history` to disable storage and diffing for a run
 - Use `--clear-history` to remove local history data
-- If two scans use different profiles, Trackher warns that diff coverage differs
+- If two scans use different profiles, Mesa warns that diff coverage differs
 
 ### Identity Correlation
 
-Trackher can group public findings that may belong to the same digital identity.
+Mesa can group public findings that may belong to the same digital identity.
 This is probabilistic, not certain, and it is based only on public signals such
 as the same username, display name, avatar hash, linked website/domain, or
 matching public profile metadata.
 
 ### Risk Score
 
-Trackher includes an explainable Digital Footprint Risk Score from `0` to `100`.
+Mesa includes an explainable Digital Footprint Risk Score from `0` to `100`.
 
 - Levels: `LOW`, `MEDIUM`, `HIGH`, `CRITICAL`
 - The score is based only on scan evidence
@@ -163,7 +160,7 @@ Trackher includes an explainable Digital Footprint Risk Score from `0` to `100`.
 
 ### Platform / Detector Health
 
-Trackher can check platform and detector health separately from normal scans.
+Mesa can check platform and detector health separately from normal scans.
 
 - `--health-check` runs offline schema and catalog validation
 - `--health-check-live` adds optional safe live probes where supported
@@ -171,7 +168,7 @@ Trackher can check platform and detector health separately from normal scans.
 
 ### Remediation / Privacy Actions
 
-When Trackher finds an exposure, it can show official user-facing links for
+When Mesa finds an exposure, it can show official user-facing links for
 privacy settings, account security, data export, deletion help, or profile
 pages. It never automates those actions.
 
@@ -201,7 +198,7 @@ reports; email candidates, manual checks and inconclusive results remain distinc
 Enable **Bağlantılardan keşfet** in the GUI, or use:
 
 ```powershell
-trackher --username YOUR_USERNAME --discover-linked --report html
+mesa --username YOUR_USERNAME --discover-linked --report html
 ```
 
 Linked discovery checks only profile URLs matching the selected platform catalog,
@@ -214,7 +211,7 @@ feature is off by default; enabling it does not make ownership claims.
 The CLI equivalent is:
 
 ```powershell
-trackher --domain example.com --report json
+mesa --domain example.com --report json
 ```
 
 Domain research retrieves A, AAAA, MX and NS records plus authoritative HTTPS RDAP
@@ -226,7 +223,7 @@ Use **Kuralları doğrula** or this command to check configured positive/negativ
 reference pairs and see the last successful validation:
 
 ```powershell
-trackher --validate-sites --report html
+mesa --validate-sites --report html
 ```
 
 Recent checks are cached for 24 hours; a later failure preserves the earlier
@@ -237,7 +234,7 @@ add explainable signals; shared usernames alone do not establish identity.
 
 ## Research workspace and scan controls
 
-The **Araştırma** tab keeps multiple scans in a portable `.trackher.json` case
+The **Araştırma** tab keeps multiple scans in a portable `.mesa.json` case
 file, with notes, tags, analyst relationship decisions and an HTML export.
 Choose **Kaydet** to store the file locally and **Aç** to reopen it later.
 Case files contain the collected public evidence and your notes; they are not
@@ -272,7 +269,7 @@ The GUI additionally queries certificate logs for up to 200 deduplicated subdoma
 candidates without visiting them; the CLI enables this with:
 
 ```powershell
-trackher --domain example.com --passive-subdomains --report html
+mesa --domain example.com --passive-subdomains --report html
 ```
 
 Certificates can be historical; a candidate does not establish a currently live
@@ -302,7 +299,7 @@ also includes analyst notes, tags, priority and evidence-change indicators.
 
 Apply a note with **Uygula**, then use the case's **Kaydet** button to persist it.
 Existing version-1 case files remain compatible. When opening another case or
-closing the app with unsaved changes, Trackher offers save/discard/cancel. Saving
+closing the app with unsaved changes, Mesa offers save/discard/cancel. Saving
 on exit during a scan first stops the scan and waits for its results before
 writing the case. No automatic background upload or autosave is enabled.
 
@@ -333,7 +330,7 @@ py -3 -m venv .venv
 .\.venv\Scripts\Activate.ps1
 python -m pip install --upgrade pip
 python -m pip install -r requirements.txt
-python main.py
+python main.py --gui
 ```
 
 macOS / Linux:
@@ -343,18 +340,18 @@ python3 -m venv .venv
 source .venv/bin/activate
 python -m pip install --upgrade pip
 python -m pip install -r requirements.txt
-python main.py
+python main.py --gui
 ```
 
-Running `python main.py` with no arguments launches the GUI if GUI
-dependencies are available. Passing arguments runs the CLI mode.
+Run `python main.py --gui` to open the desktop interface or
+`python main.py --menu` to open the terminal menu.
 
 ### Installed CLI
 
 ```bash
 python -m pip install .
-trackher --version
-trackher --username example_user
+mesa --version
+mesa --username example_user
 ```
 
 ### Windows packaged build
@@ -363,9 +360,22 @@ The packaging workflow produces a standalone Windows bundle that launches the
 GUI on double-click and also supports CLI arguments:
 
 ```powershell
-.\Trackher.exe
-.\Trackher.exe --username example_user
+.\Mesa.exe
+.\Mesa.exe --username example_user
 ```
+
+### Upgrading from Trackher
+
+Fresh installations use the `mesa` command and the `mesa-privacy-toolkit`
+package. If you installed Trackher in the same virtual environment, uninstall
+it with `python -m pip uninstall Trackher` before installing Mesa.
+
+Mesa opens existing `.trackher.json` case files and saves new cases as
+`.mesa.json`. It uses the previous history or health directory when that
+directory exists and the corresponding Mesa directory does not. New
+configuration variables include `MESA_HISTORY_DIR`, `MESA_HEALTH_DIR`,
+`MESA_LOG_LEVEL`, and `MESA_NO_ANIMATION`. The corresponding `TRACKHER_*`
+variables still work.
 
 ## Quick Start
 
@@ -468,7 +478,7 @@ python main.py --schedule weekly --yes
 
 ## Reports
 
-Trackher can generate reports in HTML or JSON:
+Mesa can generate reports in HTML or JSON:
 
 ```bash
 python main.py --email analyst@example.com --report html
@@ -479,8 +489,10 @@ python main.py --username example_user --report json
 
 Generated report filenames follow this pattern:
 
-- `trackher_report_html.html`
-- `trackher_report_json.json`
+- `mesa_report_html.html`
+- `mesa_report_json.json`
+
+Mesa replaces reports and investigation exports only after a full copy is ready.
 
 These files are already ignored by `.gitignore`.
 
@@ -489,7 +501,7 @@ Reported vulnerabilities are handled through the disclosure process described in
 
 ## HIBP API Key
 
-Have I Been Pwned support is optional. Without `HIBP_API_KEY`, Trackher keeps
+Have I Been Pwned support is optional. Without `HIBP_API_KEY`, Mesa keeps
 running and reports `NOT CONFIGURED` for that provider.
 
 PowerShell:
@@ -581,7 +593,7 @@ python main.py --mentions "Python Software Foundation" --report html
 Each operation has a finite deadline and download limits. Provider blocks,
 timeouts and invalid responses remain **unknown**, never evidence of absence.
 Timeline entries distinguish publication/archive/certificate dates from the
-time Trackher collected them. No API key or new dependency is required.
+time Mesa collected them. No API key or new dependency is required.
 
 Implementation and live-test limits: [OSINT_MODULES_2026-10-17.md](OSINT_MODULES_2026-10-17.md).
 Follow-up fixes and rechecks: [OSINT_REVIEW_2026-10-17.md](OSINT_REVIEW_2026-10-17.md).

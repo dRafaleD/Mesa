@@ -1,6 +1,6 @@
 # Ethics Policy
 
-Trackher is intended for personal security, account inventory, and device
+Mesa is intended for personal security, account inventory, and device
 cleanup on systems and identifiers that belong to you or for which you have
 explicit, verifiable permission.
 
@@ -27,5 +27,5 @@ You are responsible for complying with:
 - the target platform's terms
 - the permission scope you were given
 
-Trackher output should not be treated as the sole proof of identity or account ownership.
+Mesa output should not be treated as the sole proof of identity or account ownership.
 Findings should be independently verified.

@@ -1,6 +1,10 @@
 # Changelog
 
-## Unreleased
+## 1.3.0 - 2026-11-28
+
+- renamed Trackher to Mesa across the desktop app, terminal, reports and packages
+- added support for the Mesa case suffix and settings while retaining access to existing local cases and state
+- replace scan reports and investigation exports atomically so a failed save leaves the last complete copy in place
 
 - added a neofetch-style interactive terminal home with numbered navigation and animation/color controls
 - refreshed the desktop OSINT workspace with result filters, evidence cards, status counters, and categorized logs
@@ -8,7 +12,6 @@
 - added bounded public website history, passive brand research, organizational links, and news mentions
 - expanded site-specific profile verification and public Odysee channel resolution
 - stopped generic username echoes and single HTML markers from confirming accounts, including API HTML fallbacks
-- updated the README with current CLI and GUI screenshots
 
 ## 1.2.0-rc8 - 2026-09-08
 

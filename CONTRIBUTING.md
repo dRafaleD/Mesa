@@ -1,6 +1,6 @@
 # Contributing
 
-Thanks for helping improve Trackher.
+Thanks for helping improve Mesa.
 
 ## Principles
 
@@ -59,7 +59,7 @@ If you add or modify a service check:
 
 ## Updating Catalogs
 
-Trackher keeps its platform catalogs in JSON:
+Mesa keeps its platform catalogs in JSON:
 
 - username platforms: `osint/platforms.json`
 - email platforms and breach providers: `osint/email_platforms.json`

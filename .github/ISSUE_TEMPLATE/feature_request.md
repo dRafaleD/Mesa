@@ -1,6 +1,6 @@
 ---
 name: Feature request
-about: Suggest an improvement for Trackher
+about: Suggest an improvement for Mesa
 title: "[Feature] "
 labels: enhancement
 assignees: ''
