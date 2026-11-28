@@ -33,11 +33,16 @@ side-effectful probing.
 
 ## CLI and GUI
 
+The terminal, desktop and banner use the same black-and-lime palette as the
+[portfolio](https://drafaled.github.io/).
+
 ### Terminal home
 
-The interactive CLI opens with a neofetch-style radar, runtime information,
-and a numbered menu. Run `mesa --menu`; use `--no-animation` for a static
-entrance. Piped output remains noninteractive.
+Run `mesa` in a terminal to watch a scan line draw the Braille portrait
+shared with [Banshee](https://github.com/dRafaleD/Banshee) and
+[Wraith](https://github.com/dRafaleD/wraith). The portrait settles beside an
+ASCII wordmark, runtime information and a numbered menu. Use
+`mesa --no-animation` to open the menu immediately.
 
 ![Mesa terminal menu](assets/screenshots/mesa-cli.png)
 
@@ -83,7 +88,7 @@ compressed responses are treated as unknown instead of decoded without a bound.
 ### Terminal home
 
 Run `mesa` or `mesa --menu` in an interactive terminal to open the
-numbered Turkish menu. Its built-in neofetch-style layout places a radar emblem
+numbered Turkish menu. Its built-in neofetch-style layout places the Braille portrait
 beside system/runtime/catalog information, with a short scan/decode entrance.
 It does not require the external neofetch command. Select 1–9, enter the target,
 and return to the menu after the operation; use `?` for help and `0` to exit.

@@ -1,6 +1,8 @@
 """Complete, filterable scan results; rendered only on the Tk main thread."""
 from __future__ import annotations
 
+from utils.branding import ACCENT, BORDER, CONTROL, FOREGROUND, HOVER, INK, MUTED, SURFACE
+
 from collections import Counter
 import json
 import tkinter as tk
@@ -18,9 +20,9 @@ STATUS_GROUPS = {
     'not_configured': 'Doğrulanamadı', 'possible': 'Olası',
     'manual': 'Manuel', 'no_public_evidence': 'Kanıt yok',
 }
-COLORS = {'Bulundu': '#5ce0b4', 'Bulunamadı': '#99a9bb',
+COLORS = {'Bulundu': ACCENT, 'Bulunamadı': MUTED,
           'Doğrulanamadı': '#f2bd70', 'Olası': '#aab3ff',
-          'Manuel': '#99a9bb', 'Kanıt yok': '#99a9bb'}
+          'Manuel': MUTED, 'Kanıt yok': MUTED}
 CAUSES = {'bot_blocked': 'Otomatik erişim engellendi', 'forbidden': 'Erişim reddedildi',
           'blocked': 'Kaynağa erişim engellendi', 'unsafe_target': 'Herkese açık hedef doğrulanamadı',
           'insufficient_input': 'Marka adı bu araştırma için fazla kısa veya genel',
@@ -70,40 +72,40 @@ class ScanResultsMixin:
         cards = ctk.CTkFrame(parent, fg_color='transparent')
         cards.grid(row=2, column=0, sticky='ew', pady=(8, 8))
         self.result_counts = {}
-        for index, (key, title, color) in enumerate((('Tümü', 'TOPLAM KONTROL', '#e8f1fa'),
-                ('Bulundu', 'BULUNDU', '#5ce0b4'), ('Bulunamadı', 'BULUNAMADI', '#99a9bb'),
+        for index, (key, title, color) in enumerate((('Tümü', 'TOPLAM KONTROL', FOREGROUND),
+                ('Bulundu', 'BULUNDU', ACCENT), ('Bulunamadı', 'BULUNAMADI', MUTED),
                 ('Doğrulanamadı', 'DOĞRULANAMADI', '#f2bd70'))):
             cards.grid_columnconfigure(index, weight=1, uniform='stats')
-            card = ctk.CTkFrame(cards, fg_color='#152130', corner_radius=12, border_width=1, border_color='#26384b')
+            card = ctk.CTkFrame(cards, fg_color=SURFACE, corner_radius=12, border_width=1, border_color=BORDER)
             card.grid(row=0, column=index, sticky='ew', padx=(0 if index == 0 else 5, 0 if index == 3 else 5))
-            ctk.CTkLabel(card, text=title, height=20, text_color='#91a4ba', font=ctk.CTkFont(size=11, weight='bold')).pack(side='left', padx=(12, 4), pady=6)
+            ctk.CTkLabel(card, text=title, height=20, text_color=MUTED, font=ctk.CTkFont(size=11, weight='bold')).pack(side='left', padx=(12, 4), pady=6)
             number = ctk.CTkLabel(card, text='0', text_color=color, font=ctk.CTkFont(size=23, weight='bold'))
             number.pack(side='right', padx=12, pady=6)
             self.result_counts[key] = number
 
-        panel = ctk.CTkFrame(parent, fg_color='#111c29', corner_radius=12, border_width=1, border_color='#26384b')
+        panel = ctk.CTkFrame(parent, fg_color=SURFACE, corner_radius=12, border_width=1, border_color=BORDER)
         panel.grid(row=3, column=0, sticky='nsew')
         panel.grid_columnconfigure(0, weight=1)
         panel.grid_rowconfigure(2, weight=1)
         toolbar = ctk.CTkFrame(panel, fg_color='transparent')
         toolbar.grid(row=0, column=0, sticky='ew', padx=16, pady=(12, 8))
         toolbar.grid_columnconfigure(0, weight=1)
-        ctk.CTkLabel(toolbar, text='Tarama sonuçları', font=ctk.CTkFont(size=16, weight='bold'), text_color='#edf4fc').grid(row=0, column=0, sticky='w')
-        self.results_summary = ctk.CTkLabel(toolbar, text='Yeni bir arama başlatın', text_color='#91a4ba')
+        ctk.CTkLabel(toolbar, text='Tarama sonuçları', font=ctk.CTkFont(size=16, weight='bold'), text_color=FOREGROUND).grid(row=0, column=0, sticky='w')
+        self.results_summary = ctk.CTkLabel(toolbar, text='Yeni bir arama başlatın', text_color=MUTED)
         self.results_summary.grid(row=0, column=1, padx=12)
-        search = ctk.CTkEntry(toolbar, placeholder_text='Sonuçlarda ara…', width=180, height=30, fg_color='#0c1520', border_color='#304459')
+        search = ctk.CTkEntry(toolbar, placeholder_text='Sonuçlarda ara…', width=180, height=30, fg_color=INK, border_color=BORDER)
         self.result_search = search
         search.grid(row=0, column=2)
         search.bind('<KeyRelease>', lambda event: self._search_results())
         filters = ctk.CTkSegmentedButton(panel, values=['Tümü', 'Bulundu', 'Bulunamadı', 'Doğrulanamadı', 'Olası', 'Manuel', 'Kanıt yok', 'Bilgi'], variable=self.result_filter,
-            command=lambda value: self._render_results(), selected_color='#164c5d', selected_hover_color='#206579', unselected_color='#192737', unselected_hover_color='#263b51', fg_color='#192737', height=30)
+            command=lambda value: self._render_results(), selected_color=HOVER, selected_hover_color=HOVER, unselected_color=CONTROL, unselected_hover_color=HOVER, fg_color=CONTROL, height=30)
         filters.grid(row=1, column=0, sticky='ew', padx=16, pady=(0, 10))
 
         style = ttk.Style(self)
         style.theme_use('clam')
-        style.configure('Mesa.Treeview', background='#111c29', fieldbackground='#111c29', foreground='#cad8e8', borderwidth=0, rowheight=32, font=('Segoe UI', 11))
-        style.configure('Mesa.Treeview.Heading', background='#1b2a3c', foreground='#d4e2f1', relief='flat', font=('Segoe UI', 10, 'bold'))
-        style.map('Mesa.Treeview', background=[('selected', '#20495d')], foreground=[('selected', '#ffffff')])
+        style.configure('Mesa.Treeview', background=SURFACE, fieldbackground=SURFACE, foreground=FOREGROUND, borderwidth=0, rowheight=32, font=('Segoe UI', 11))
+        style.configure('Mesa.Treeview.Heading', background=CONTROL, foreground=FOREGROUND, relief='flat', font=('Segoe UI', 10, 'bold'))
+        style.map('Mesa.Treeview', background=[('selected', HOVER)], foreground=[('selected', FOREGROUND)])
         holder = ctk.CTkFrame(panel, fg_color='transparent')
         holder.grid(row=2, column=0, sticky='nsew', padx=16)
         holder.grid_columnconfigure(0, weight=1)
@@ -121,19 +123,19 @@ class ScanResultsMixin:
         self.results_tree.bind('<<TreeviewSelect>>', self._select_result)
         self.results_tree.bind('<Double-1>', lambda event: self._open_result())
         self.results_tree.bind('<Return>', lambda event: self._open_result())
-        self.empty_label = ctk.CTkLabel(holder, text='Henüz sonuç yok\nBir kullanıcı adı veya e-posta ile başlayın.', text_color='#91a4ba', font=ctk.CTkFont(size=14), fg_color='#111c29')
+        self.empty_label = ctk.CTkLabel(holder, text='Henüz sonuç yok\nBir kullanıcı adı veya e-posta ile başlayın.', text_color=MUTED, font=ctk.CTkFont(size=14), fg_color=SURFACE)
         self.empty_label.place(relx=.5, rely=.55, anchor='center')
 
         footer = ctk.CTkFrame(panel, fg_color='transparent')
         footer.grid(row=3, column=0, sticky='ew', padx=16, pady=10)
         footer.grid_columnconfigure(0, weight=1)
-        self.result_detail = ctk.CTkLabel(footer, text='Bir satır seçerek ayrıntıları görüntüleyin.', text_color='#91a4ba', anchor='w', justify='left', wraplength=480)
+        self.result_detail = ctk.CTkLabel(footer, text='Bir satır seçerek ayrıntıları görüntüleyin.', text_color=MUTED, anchor='w', justify='left', wraplength=480)
         self.result_detail.grid(row=0, column=0, sticky='w')
-        self.copy_result_button = ctk.CTkButton(footer, text='Bağlantıyı kopyala', width=125, height=30, state='disabled', command=self._copy_result, fg_color='#23374b', hover_color='#304b65')
+        self.copy_result_button = ctk.CTkButton(footer, text='Bağlantıyı kopyala', width=125, height=30, state='disabled', command=self._copy_result, fg_color=CONTROL, hover_color=BORDER)
         self.copy_result_button.grid(row=0, column=2, padx=8)
-        self.open_result_button = ctk.CTkButton(footer, text='Kaynağı aç ↗', width=100, height=30, state='disabled', command=self._open_result, fg_color='#164c5d', hover_color='#206579')
+        self.open_result_button = ctk.CTkButton(footer, text='Kaynağı aç ↗', width=100, height=30, state='disabled', command=self._open_result, fg_color=HOVER, hover_color=HOVER)
         self.open_result_button.grid(row=0, column=3)
-        self.evidence_button = ctk.CTkButton(footer, text='Kanıt', width=72, height=30, state='disabled', command=self._show_evidence, fg_color='#23374b', hover_color='#304b65')
+        self.evidence_button = ctk.CTkButton(footer, text='Kanıt', width=72, height=30, state='disabled', command=self._show_evidence, fg_color=CONTROL, hover_color=BORDER)
         self.evidence_button.grid(row=0, column=1)
 
     def _begin_scan_results(self, total, kind):
@@ -163,7 +165,7 @@ class ScanResultsMixin:
             self.btn_intelligence.configure(state='disabled')
             self.intelligence_mode.configure(state='disabled')
         self.opt_profile.configure(state='disabled')
-        self.scan_status.configure(text=f'{kind} taranıyor…', text_color='#50d7e8')
+        self.scan_status.configure(text=f'{kind} taranıyor…', text_color=ACCENT)
         self.scan_progress.configure(mode='indeterminate')
         self.scan_progress.start()
         if not self._results_render_pending:
@@ -204,7 +206,7 @@ class ScanResultsMixin:
         self.scan_progress.configure(mode='determinate')
         self.scan_progress.set(1)
         stopped = self.__dict__.get('_scan_control') is not None and self._scan_control.stopped.is_set()
-        self.scan_status.configure(text=f'{"Tarama durduruldu" if stopped else "Tarama tamamlandı"} · {len(results)} sonuç', text_color='#f2bd70' if stopped else '#5ce0b4')
+        self.scan_status.configure(text=f'{"Tarama durduruldu" if stopped else "Tarama tamamlandı"} · {len(results)} sonuç', text_color='#f2bd70' if stopped else ACCENT)
         self._record_research_scan(results)
         self._render_results()
 
@@ -277,8 +279,8 @@ class ScanResultsMixin:
         window.geometry(f'800x{min(620, int(self.winfo_screenheight() / self._get_window_scaling()) - 100)}')
         window.minsize(580, 380)
         window.transient(self)
-        window.configure(fg_color='#0c1420')
-        box = ctk.CTkTextbox(window, fg_color='#111c29', text_color='#c5cfdb', wrap='word', font=ctk.CTkFont(size=13))
+        window.configure(fg_color=INK)
+        box = ctk.CTkTextbox(window, fg_color=SURFACE, text_color=FOREGROUND, wrap='word', font=ctk.CTkFont(size=13))
         box.pack(fill='both', expand=True, padx=18, pady=18)
         box.insert('1.0', text)
         box.configure(state='disabled')

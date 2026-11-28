@@ -1,3 +1,5 @@
+
+from utils.branding import BORDER, CONTROL, HOVER, MUTED
 """Public-source research controls, using the existing results and case workspace."""
 import asyncio
 
@@ -11,13 +13,13 @@ class IntelligenceTabMixin:
         row.grid(row=4, column=0, columnspan=5, sticky='ew', padx=20, pady=(0, 10))
         row.grid_columnconfigure(2, weight=1)
         self.intelligence_mode = ctk.CTkOptionMenu(row, values=list(RESEARCH_MODES.values()), width=235,
-                                                   fg_color='#23374b', button_color='#304b65')
+                                                   fg_color=CONTROL, button_color=BORDER)
         self.intelligence_mode.grid(row=0, column=0, sticky='w')
         self.btn_intelligence = ctk.CTkButton(row, text='Kaynakları araştır', width=145,
-                                             command=self.start_intelligence_research, fg_color='#164c5d')
+                                             command=self.start_intelligence_research, fg_color=HOVER)
         self.btn_intelligence.grid(row=0, column=1, padx=10)
         ctk.CTkLabel(row, text='İlk üçü: alan adı · Bahsedilme: marka / kurum adı',
-                     text_color='#91a4ba', wraplength=320, justify='left').grid(row=0, column=2, sticky='w')
+                     text_color=MUTED, wraplength=320, justify='left').grid(row=0, column=2, sticky='w')
 
     def start_intelligence_research(self):
         if self.__dict__.get('_scan_active'):

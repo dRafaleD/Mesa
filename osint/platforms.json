@@ -1804,7 +1804,7 @@
     "json_not_found_path": "query.users.0.missing",
     "username_equivalence": "underscore_space",
     "request_headers": {
-      "User-Agent": "Mesa/1.3 (https://github.com/dRafaleD/The-Trackher)"
+      "User-Agent": "Mesa/1.3 (https://github.com/dRafaleD/Mesa)"
     },
     "metadata_fields": {
       "username": "query.users.0.name",

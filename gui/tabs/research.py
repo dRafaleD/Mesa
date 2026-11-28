@@ -1,3 +1,5 @@
+
+from utils.branding import ACCENT, CONTROL, FOREGROUND, MUTED, SURFACE
 """Local case workspace and inspectable relationship map."""
 import json
 import hashlib
@@ -26,10 +28,10 @@ class ResearchTabMixin(FindingReviewMixin):
         self.case_title.insert(0, self._case['title'])
         self.case_title.pack(side='left', padx=(0, 8))
         for label, command in [('Yeni', self._new_case), ('Aç', self._open_case), ('Kaydet', self._save_case), ('Rapor', self._export_case)]:
-            ctk.CTkButton(top, text=label, width=75, command=command, fg_color='#233b52').pack(side='left', padx=3)
+            ctk.CTkButton(top, text=label, width=75, command=command, fg_color=CONTROL).pack(side='left', padx=3)
         self.case_tags = ctk.CTkEntry(top, placeholder_text='Etiketler (virgülle)', width=200)
         self.case_tags.pack(side='right')
-        self.case_notes = ctk.CTkTextbox(tab, height=55, wrap='word', fg_color='#152130')
+        self.case_notes = ctk.CTkTextbox(tab, height=55, wrap='word', fg_color=SURFACE)
         self.case_notes.pack(fill='x', pady=(0, 8))
         self.case_notes.insert('1.0', '')
         row = ctk.CTkFrame(tab, fg_color='transparent')
@@ -37,8 +39,8 @@ class ResearchTabMixin(FindingReviewMixin):
         self.case_scan_menu = ctk.CTkOptionMenu(row, values=['Henüz tarama yok'], width=370, command=lambda _: self._render_case_scan())
         self.case_scan_menu.pack(side='left')
         for label, command in [('Kalanı sürdür', lambda: self._retry_scan(False)), ('Başarısızları dene', lambda: self._retry_scan(True))]:
-            ctk.CTkButton(row, text=label, width=140, command=command, fg_color='#233b52').pack(side='right', padx=4)
-        self.research_tabs = ctk.CTkTabview(tab, fg_color='#111c29')
+            ctk.CTkButton(row, text=label, width=140, command=command, fg_color=CONTROL).pack(side='right', padx=4)
+        self.research_tabs = ctk.CTkTabview(tab, fg_color=SURFACE)
         self.research_tabs.pack(fill='both', expand=True)
         for name in ('Bulgu inceleme', 'İlişki haritası', 'Değişiklikler', 'Zaman çizelgesi', 'Tarama kontrolü'):
             self.research_tabs.add(name)
@@ -46,16 +48,16 @@ class ResearchTabMixin(FindingReviewMixin):
         mapping = self.research_tabs.tab('İlişki haritası')
         self.graph_focus = ctk.CTkOptionMenu(mapping, values=['Profil seçin'], width=380, command=lambda _: self._draw_graph())
         self.graph_focus.pack(anchor='w', pady=5)
-        self.graph_caption = ctk.CTkLabel(mapping, text='Düğümler ve çizgiler tıklanarak kanıtlar incelenebilir.', text_color='#91a4ba')
+        self.graph_caption = ctk.CTkLabel(mapping, text='Düğümler ve çizgiler tıklanarak kanıtlar incelenebilir.', text_color=MUTED)
         self.graph_caption.pack(anchor='w')
-        self.graph_canvas = tk.Canvas(mapping, background='#111c29', highlightthickness=0, height=180)
+        self.graph_canvas = tk.Canvas(mapping, background=SURFACE, highlightthickness=0, height=180)
         self.graph_canvas.pack(fill='both', expand=True)
         self.graph_canvas.bind('<Configure>', lambda _: self._draw_graph())
-        self.diff_box = ctk.CTkTextbox(self.research_tabs.tab('Değişiklikler'), wrap='word', fg_color='#111c29')
+        self.diff_box = ctk.CTkTextbox(self.research_tabs.tab('Değişiklikler'), wrap='word', fg_color=SURFACE)
         self.diff_box.pack(fill='both', expand=True)
-        self.control_box = ctk.CTkTextbox(self.research_tabs.tab('Tarama kontrolü'), wrap='word', fg_color='#111c29')
+        self.control_box = ctk.CTkTextbox(self.research_tabs.tab('Tarama kontrolü'), wrap='word', fg_color=SURFACE)
         self.control_box.pack(fill='both', expand=True)
-        self.timeline_box = ctk.CTkTextbox(self.research_tabs.tab('Zaman çizelgesi'), wrap='word', fg_color='#111c29')
+        self.timeline_box = ctk.CTkTextbox(self.research_tabs.tab('Zaman çizelgesi'), wrap='word', fg_color=SURFACE)
         self.timeline_box.pack(fill='both', expand=True)
         self._graph = {'nodes': [], 'edges': []}
         self._refresh_case_menu()
@@ -158,15 +160,15 @@ class ResearchTabMixin(FindingReviewMixin):
         for i, edge in enumerate(edges):
             if edge['left'] not in positions or edge['right'] not in positions:
                 continue
-            color = '#f2bd70' if edge['conflicts'] else {'related': '#5ce0b4', 'unrelated': '#dd8199'}.get(edge['decision'], '#5a889f')
+            color = '#f2bd70' if edge['conflicts'] else {'related': ACCENT, 'unrelated': '#dd8199'}.get(edge['decision'], '#5a889f')
             tag = f'edge{i}'
             canvas.create_line(*positions[edge['left']], *positions[edge['right']], fill=color, width=3, tags=tag, dash=(4, 3) if edge['kind'] in ('candidate', 'mention_candidate', 'certificate_candidate') else ())
             canvas.tag_bind(tag, '<Button-1>', lambda _, e=edge: self._inspect_edge(e))
         for i, (nid, (x, y)) in enumerate(positions.items()):
             node = nodes[nid]
             tag = f'node{i}'
-            canvas.create_oval(x-9, y-9, x+9, y+9, fill='#50d7e8' if node['kind'] == 'profile' else '#aab3ff', outline='', tags=tag)
-            canvas.create_text(x, y+18, text=node['label'][:27], fill='#c5cfdb', font=('Segoe UI', 10), tags=tag)
+            canvas.create_oval(x-9, y-9, x+9, y+9, fill=ACCENT if node['kind'] == 'profile' else '#aab3ff', outline='', tags=tag)
+            canvas.create_text(x, y+18, text=node['label'][:27], fill=FOREGROUND, font=('Segoe UI', 10), tags=tag)
             canvas.tag_bind(tag, '<Button-1>', lambda _, n=node: self._show_document('Düğüm kanıtı', json.dumps(n, ensure_ascii=False, indent=2)))
         self.graph_caption.configure(text=f'{len(visible)} / {len(neighbors)} komşu gösteriliyor · Diğer düğümleri üstten seçin. Kesikli çizgi: aday ilişki. Sarı: çelişki.' + (' · İlk 200 profil işlendi.' if self._graph.get('truncated') else ''))
 

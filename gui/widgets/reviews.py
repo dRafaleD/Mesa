@@ -1,3 +1,5 @@
+
+from utils.branding import ACCENT, CONTROL, FOREGROUND, HOVER, MUTED
 """A searchable, annotated review queue for each saved scan."""
 from collections import Counter
 import json
@@ -39,18 +41,18 @@ class FindingReviewMixin:
         horizontal = ctk.CTkScrollbar(holder, orientation='horizontal', command=self.review_tree.xview, height=12)
         horizontal.grid(row=1, column=0, sticky='ew')
         self.review_tree.configure(yscrollcommand=scroll.set, xscrollcommand=horizontal.set)
-        for state, color in [('new', '#cad8e8'), ('reviewed', '#5ce0b4'), ('rejected', '#99a9bb'), ('uncertain', '#aab3ff'), ('stale', '#f2bd70')]:
+        for state, color in [('new', FOREGROUND), ('reviewed', ACCENT), ('rejected', MUTED), ('uncertain', '#aab3ff'), ('stale', '#f2bd70')]:
             self.review_tree.tag_configure(state, foreground=color)
         self.review_tree.bind('<Double-1>', lambda _: self._edit_finding_review())
         self.review_tree.bind('<Return>', lambda _: self._edit_finding_review())
         self.review_tree.bind('<<TreeviewSelect>>', lambda _: self._update_review_selection())
         footer = ctk.CTkFrame(tab, fg_color='transparent')
         footer.grid(row=2, column=0, sticky='ew', pady=(8, 0))
-        self.review_summary = ctk.CTkLabel(footer, text='Henüz tarama yok', text_color='#91a4ba', height=24, anchor='w')
+        self.review_summary = ctk.CTkLabel(footer, text='Henüz tarama yok', text_color=MUTED, height=24, anchor='w')
         self.review_summary.pack(side='left')
-        self.review_csv_button = ctk.CTkButton(footer, text='Görünenleri CSV', width=130, height=28, command=self._export_review_csv, fg_color='#233b52')
+        self.review_csv_button = ctk.CTkButton(footer, text='Görünenleri CSV', width=130, height=28, command=self._export_review_csv, fg_color=CONTROL)
         self.review_csv_button.pack(side='right', padx=(8, 0))
-        self.review_edit_button = ctk.CTkButton(footer, text='Not / etiket', width=100, height=28, command=self._edit_finding_review, state='disabled', fg_color='#164c5d')
+        self.review_edit_button = ctk.CTkButton(footer, text='Not / etiket', width=100, height=28, command=self._edit_finding_review, state='disabled', fg_color=HOVER)
         self.review_edit_button.pack(side='right', padx=(8, 0))
         self.review_batch = ctk.CTkOptionMenu(footer, values=['Seçileni işaretle', *REVIEW_STATES.values()], width=155, command=self._batch_review_state)
         self.review_batch.pack(side='right')
@@ -109,7 +111,7 @@ class FindingReviewMixin:
         message = 'İnceleme notu tarama sonucunu değiştirmez. Uyguladıktan sonra araştırmayı Kaydet ile dosyaya yazın.'
         if review['stale']:
             message = 'Kanıt inceleme yapılan sürümden farklı; notlar korundu. Bu sürümü inceleyip yeniden uygulayabilirsiniz.'
-        ctk.CTkLabel(win, text=message, wraplength=665, anchor='w', justify='left', text_color='#f2bd70' if review['stale'] else '#91a4ba').grid(row=1, column=0, sticky='ew', padx=18, pady=(0, 8))
+        ctk.CTkLabel(win, text=message, wraplength=665, anchor='w', justify='left', text_color='#f2bd70' if review['stale'] else MUTED).grid(row=1, column=0, sticky='ew', padx=18, pady=(0, 8))
         tabs = ctk.CTkTabview(win)
         tabs.grid(row=2, column=0, sticky='nsew', padx=18)
         for label in ('Not', 'Kaynak kanıtı'):
@@ -152,7 +154,7 @@ class FindingReviewMixin:
             close_editor()
 
         ctk.CTkButton(controls, text='Uygula', width=100, command=apply).pack(side='right')
-        ctk.CTkButton(controls, text='Vazgeç', width=90, command=close_editor, fg_color='#233b52').pack(side='right', padx=8)
+        ctk.CTkButton(controls, text='Vazgeç', width=90, command=close_editor, fg_color=CONTROL).pack(side='right', padx=8)
         self._review_editor = {'window': win, 'notes': notes, 'tags': tags, 'state': state, 'priority': priority, 'apply': apply}
         win.protocol('WM_DELETE_WINDOW', close_editor)
         win.grab_set()

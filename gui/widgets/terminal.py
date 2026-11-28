@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+from utils.branding import ACCENT, FOREGROUND, MUTED
+
 import threading
 import tkinter as tk
 
@@ -7,11 +9,11 @@ import tkinter as tk
 TERMINAL_MAX_LINES = 2_000
 TERMINAL_RETAIN_LINES = 1_500
 TERMINAL_COLORS = {
-    'body': '#c5cfdb',
-    'muted': '#91a4ba',
+    'body': FOREGROUND,
+    'muted': MUTED,
     'heading': '#aebfff',
     'info': '#69c9df',
-    'success': '#78cfad',
+    'success': ACCENT,
     'warning': '#e6bc7b',
     'error': '#ee929c',
 }

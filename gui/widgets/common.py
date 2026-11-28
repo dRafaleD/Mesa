@@ -2,6 +2,8 @@ from __future__ import annotations
 
 import platform
 
+from utils.app_paths import resource_path
+
 try:
     import customtkinter as ctk
 except ImportError as exc:
@@ -13,7 +15,7 @@ except ImportError as exc:
 def configure_theme() -> None:
     """Apply the existing application-wide CustomTkinter theme."""
     ctk.set_appearance_mode("dark")
-    ctk.set_default_color_theme("green")
+    ctk.set_default_color_theme(str(resource_path("assets", "mesa-theme.json")))
 
 
 def build_fonts() -> tuple[ctk.CTkFont, ctk.CTkFont]:

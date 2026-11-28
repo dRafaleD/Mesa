@@ -21,7 +21,7 @@ class PackagingConfigTests(unittest.TestCase):
         )
         self.assertIn('py-modules = ["main", "setup_context_menu"]', text)
         self.assertIn(
-            'assets = ["mesa-logo.png", "mesa-banner.png"]',
+            'assets = ["mesa-logo.png", "mesa-banner.png", "mesa-theme.json"]',
             text,
         )
         self.assertIn('osint = ["*.json"]', text)
@@ -31,6 +31,7 @@ class PackagingConfigTests(unittest.TestCase):
         self.assertTrue(PLATFORMS_PATH.exists())
         self.assertTrue(resource_path("assets", "mesa-logo.png").exists())
         self.assertTrue(resource_path("assets", "mesa-banner.png").exists())
+        self.assertTrue(resource_path("assets", "mesa-theme.json").is_file())
 
 
 class RuntimePathTests(unittest.TestCase):

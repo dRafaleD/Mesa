@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+from utils.branding import FOREGROUND, MUTED
+
 import tkinter as tk
 from pathlib import Path
 from tkinter import messagebox
@@ -70,8 +72,8 @@ class CleanupTabMixin:
                 child.grid_configure(row=int(info['row']) + 2)
         tab.grid_columnconfigure(0, weight=1)
         tab.grid_columnconfigure(1, weight=1)
-        ctk.CTkLabel(tab, text=title, text_color='#edf4fc', font=ctk.CTkFont(size=24, weight='bold')).grid(row=0, column=0, columnspan=2, sticky='w', padx=28, pady=(24, 4))
-        ctk.CTkLabel(tab, text=description, text_color='#91a4ba', wraplength=850, justify='left').grid(row=1, column=0, columnspan=2, sticky='w', padx=28, pady=(0, 24))
+        ctk.CTkLabel(tab, text=title, text_color=FOREGROUND, font=ctk.CTkFont(size=24, weight='bold')).grid(row=0, column=0, columnspan=2, sticky='w', padx=28, pady=(24, 4))
+        ctk.CTkLabel(tab, text=description, text_color=MUTED, wraplength=850, justify='left').grid(row=1, column=0, columnspan=2, sticky='w', padx=28, pady=(0, 24))
 
     def start_clean(self):
         dry_run = bool(self.chk_dryrun.get())

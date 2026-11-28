@@ -1,11 +1,13 @@
 from __future__ import annotations
 
+from utils.branding import ACCENT, BORDER, CONTROL, HOVER, INK, MUTED, SURFACE
+
 import logging
 import queue
 import threading
 import tkinter as tk
 
-from PIL import Image
+from PIL import Image, ImageTk
 
 from gui.tabs.cleanup import CleanupTabMixin
 from gui.tabs.osint import OsintTabMixin
@@ -58,10 +60,10 @@ class MesaApp(
         self.geometry(f'{width}x{height}+16+16')
         self.minsize(min(1040, width), min(740, height))
 
-        self.bg_color = "#0b131e"
+        self.bg_color = INK
         self.fg_color = TERMINAL_COLORS['body']
         self.font_terminal, self.font_ui = build_fonts()
-        self.configure(fg_color="#0c1420")
+        self.configure(fg_color=INK)
 
         self._setup_header()
         self._setup_tabs()
@@ -71,50 +73,52 @@ class MesaApp(
         self._schedule_ui_drain()
 
     def _setup_header(self):
-        self.header_frame = ctk.CTkFrame(self, fg_color="transparent")
+        self.header_frame = ctk.CTkFrame(self, fg_color=SURFACE, border_color=BORDER, border_width=1)
         self.header_frame.pack(padx=28, pady=(10, 4), fill="x")
 
         logo_path = resource_path("assets", "mesa-logo.png")
         if logo_path.exists():
             with Image.open(logo_path) as source_image:
                 image = source_image.copy()
-            self.logo_image = ctk.CTkImage(light_image=image, dark_image=image, size=(32, 32))
+            self.window_icon = ImageTk.PhotoImage(image, master=self)
+            self.iconphoto(True, self.window_icon)
+            self.logo_image = ctk.CTkImage(light_image=image, dark_image=image, size=(48, 48))
             self.lbl_logo = ctk.CTkLabel(self.header_frame, image=self.logo_image, text="")
-            self.lbl_logo.pack(side="left", padx=(0, 12))
+            self.lbl_logo.pack(side="left", padx=(12, 12), pady=5)
 
         self.lbl_title = ctk.CTkLabel(
             self.header_frame,
             text="Mesa",
             font=ctk.CTkFont(size=25, weight="bold"),
-            text_color="#50d7e8",
+            text_color=ACCENT,
         )
         self.lbl_title.pack(side="left")
-        ctk.CTkLabel(self.header_frame, text="DİJİTAL AYAK İZİ & GİZLİLİK", text_color="#91a4ba", font=ctk.CTkFont(size=11)).pack(side="left", padx=20)
-        ctk.CTkLabel(self.header_frame, text=f"  LOCAL WORKSPACE  /  v{__version__}  ", corner_radius=8, fg_color="#182638", text_color="#a8bfd5", font=ctk.CTkFont(size=11), height=30).pack(side="right")
+        ctk.CTkLabel(self.header_frame, text="DİJİTAL AYAK İZİ & GİZLİLİK", text_color=MUTED, font=ctk.CTkFont(size=11)).pack(side="left", padx=20)
+        ctk.CTkLabel(self.header_frame, text=f"  LOCAL WORKSPACE  /  v{__version__}  ", corner_radius=8, fg_color=BORDER, text_color=MUTED, font=ctk.CTkFont(size=11), height=30).pack(side="right", padx=12)
         status = ctk.CTkFrame(self, fg_color='transparent')
         status.pack(fill='x', padx=28, pady=(0, 4))
-        self.scan_status = ctk.CTkLabel(status, text='Hazır · Bir arama başlatın', height=20, text_color='#91a4ba', anchor='w', font=ctk.CTkFont(size=12))
+        self.scan_status = ctk.CTkLabel(status, text='Hazır · Bir arama başlatın', height=20, text_color=MUTED, anchor='w', font=ctk.CTkFont(size=12))
         self.scan_status.pack(side='left')
-        self.scan_progress = ctk.CTkProgressBar(status, width=190, height=4, fg_color='#223346', progress_color='#50d7e8')
+        self.scan_progress = ctk.CTkProgressBar(status, width=190, height=4, fg_color=BORDER, progress_color=ACCENT)
         self.scan_progress.set(0)
         self.scan_progress.pack(side='right', padx=4)
         self.stop_scan_button = ctk.CTkButton(status, text='Durdur', width=70, height=24, state='disabled', command=self._stop_scan, fg_color='#71394c')
         self.stop_scan_button.pack(side='right', padx=4)
-        self.pause_scan_button = ctk.CTkButton(status, text='Beklet', width=70, height=24, state='disabled', command=self._toggle_scan_pause, fg_color='#233b52')
+        self.pause_scan_button = ctk.CTkButton(status, text='Beklet', width=70, height=24, state='disabled', command=self._toggle_scan_pause, fg_color=CONTROL)
         self.pause_scan_button.pack(side='right', padx=4)
-        ctk.CTkButton(status, text='Araştırma', width=85, height=24, command=lambda: self.tabview.set('Araştırma'), fg_color='#233b52').pack(side='right', padx=4)
+        ctk.CTkButton(status, text='Araştırma', width=85, height=24, command=lambda: self.tabview.set('Araştırma'), fg_color=CONTROL).pack(side='right', padx=4)
 
     def _setup_tabs(self):
         self.tabview = ctk.CTkTabview(
             self,
             width=860,
             height=600,
-            fg_color="#0c1420",
-            segmented_button_fg_color="#192737",
-            segmented_button_selected_color="#164c5d",
-            segmented_button_selected_hover_color="#206579",
-            segmented_button_unselected_color="#192737",
-            segmented_button_unselected_hover_color="#263b51",
+            fg_color=INK,
+            segmented_button_fg_color=CONTROL,
+            segmented_button_selected_color=HOVER,
+            segmented_button_selected_hover_color=HOVER,
+            segmented_button_unselected_color=CONTROL,
+            segmented_button_unselected_hover_color=HOVER,
         )
         self.tabview.pack(padx=24, pady=(0, 8), fill="both", expand=True)
         self.tabview.add("OSINT")
@@ -129,7 +133,7 @@ class MesaApp(
     def _setup_terminal(self):
         self.log_frame = ctk.CTkFrame(self, fg_color='transparent')
         self.log_frame.pack(side='bottom', fill='x', padx=28, pady=(0, 16))
-        self.lbl_term = ctk.CTkLabel(self.log_frame, text="İŞLEM GÜNLÜĞÜ", text_color='#91a4ba', font=ctk.CTkFont(size=11, weight='bold'))
+        self.lbl_term = ctk.CTkLabel(self.log_frame, text="İŞLEM GÜNLÜĞÜ", text_color=MUTED, font=ctk.CTkFont(size=11, weight='bold'))
         self.lbl_term.pack(anchor="w", pady=(0, 3))
         self.terminal = ctk.CTkTextbox(
             self.log_frame,
@@ -140,7 +144,7 @@ class MesaApp(
             font=self.font_terminal,
             wrap="word",
             border_width=1,
-            border_color="#26384b",
+            border_color=BORDER,
             state="disabled",
         )
         self.terminal.pack(fill="x")
