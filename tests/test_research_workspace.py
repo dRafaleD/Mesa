@@ -56,7 +56,7 @@ class CaseTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             path = Path(tmp) / 'case.json'
             path.write_text('previous', encoding='utf-8')
-            with patch('utils.research.os.replace', side_effect=OSError('disk unavailable')):
+            with patch.object(Path, "replace", side_effect=OSError('disk unavailable')):
                 with self.assertRaises(OSError):
                     save_case(path, new_case())
             self.assertEqual(path.read_text(), 'previous')
