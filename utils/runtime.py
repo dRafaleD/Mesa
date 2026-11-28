@@ -1,4 +1,4 @@
-"""Runtime validation helpers for local Trackher state."""
+"""Runtime validation helpers for local Mesa state."""
 
 from __future__ import annotations
 

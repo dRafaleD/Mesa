@@ -200,7 +200,7 @@ class PoliteAsyncClient:
                     429,
                     request=httpx.Request(method, url),
                     headers={"Retry-After": str(remaining), "X-Trackher-Cooldown": "1"},
-                    text="Trackher paused this site after HTTP 429.",
+                    text="Mesa paused this site after HTTP 429.",
                 )
 
             delay = state.next_allowed_at - now

@@ -30,7 +30,7 @@ from utils.display import console
 from utils.profiles import profile_request_policy, select_email_platforms
 
 
-USER_AGENT = f"Trackher/{__version__}"
+USER_AGENT = f"Mesa/{__version__}"
 
 
 async def _run_account_check(

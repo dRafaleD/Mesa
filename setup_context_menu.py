@@ -13,7 +13,7 @@ def setup_windows_context_menu():
         # Klasörler için sağ tık menüsü
         key_path_dir = r"Software\Classes\Directory\shell\FootprintShred"
         with winreg.CreateKey(winreg.HKEY_CURRENT_USER, key_path_dir) as key:
-            winreg.SetValue(key, "", winreg.REG_SZ, "🛡️ Securely delete with Trackher (Shred)")
+            winreg.SetValue(key, "", winreg.REG_SZ, "🛡️ Securely delete with Mesa (Shred)")
             winreg.SetValueEx(key, "Icon", 0, winreg.REG_SZ, "imageres.dll,-53")
             with winreg.CreateKey(key, "command") as cmd_key:
                 winreg.SetValue(cmd_key, "", winreg.REG_SZ, command)
@@ -21,12 +21,12 @@ def setup_windows_context_menu():
         # Dosyalar için sağ tık menüsü
         key_path_file = r"Software\Classes\*\shell\FootprintShred"
         with winreg.CreateKey(winreg.HKEY_CURRENT_USER, key_path_file) as key:
-            winreg.SetValue(key, "", winreg.REG_SZ, "🛡️ Securely delete with Trackher (Shred)")
+            winreg.SetValue(key, "", winreg.REG_SZ, "🛡️ Securely delete with Mesa (Shred)")
             winreg.SetValueEx(key, "Icon", 0, winreg.REG_SZ, "imageres.dll,-53")
             with winreg.CreateKey(key, "command") as cmd_key:
                 winreg.SetValue(cmd_key, "", winreg.REG_SZ, command)
                 
-        print("[OK] Trackher was added to the user context menu.")
+        print("[OK] Mesa was added to the user context menu.")
     except PermissionError:
         print("[ERROR] Could not write to the user registry.")
     except Exception as e:
@@ -35,7 +35,7 @@ def setup_windows_context_menu():
 def setup_linux_context_menu():
     desktop_file = """[Desktop Entry]
 Type=Action
-Name=Securely delete with Trackher (Shred)
+Name=Securely delete with Mesa (Shred)
 Icon=user-trash
 Terminal=true
 Profiles=profile-zero;
@@ -60,11 +60,12 @@ Name=Default profile
     target_dir = Path.home() / ".local" / "share" / "file-manager" / "actions"
     target_dir.mkdir(parents=True, exist_ok=True)
     
+    # Keep the action identifier so setup updates an existing installation.
     file_path = target_dir / "trackher-shred.desktop"
     with open(file_path, "w", encoding="utf-8") as f:
         f.write(content)
         
-    print(f"[OK] Trackher context-menu action created: {file_path}")
+    print(f"[OK] Mesa context-menu action created: {file_path}")
     print("Note: You may need to restart the file manager (Nautilus, Nemo, etc.).")
 
 if __name__ == "__main__":

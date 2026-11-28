@@ -1,4 +1,4 @@
-"""Separate platform and detector health checks for Trackher."""
+"""Separate platform and detector health checks for Mesa."""
 
 from __future__ import annotations
 
@@ -6,7 +6,6 @@ import asyncio
 import json
 import logging
 import os
-import platform
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from typing import Any
@@ -19,6 +18,7 @@ from osint.username_checker import USERNAME_DETECTORS, USERNAME_PLATFORMS, check
 from osint.request_policy import PoliteAsyncClient
 from utils.public_data import configuration_fingerprint
 from utils import __version__
+from utils.app_paths import user_state_dir
 from utils.app_logging import get_logger, safe_log
 
 
@@ -31,7 +31,7 @@ HEALTH_STATES = (HEALTHY, DEGRADED, BROKEN, UNKNOWN)
 CACHE_TTL_SECONDS = 24 * 60 * 60
 LATEST_SUMMARY_FILE = "latest_health_summary.json"
 LIVE_CACHE_FILE = "live_health_cache.json"
-PLACEHOLDER_EMAIL = "trackher-healthcheck@example.invalid"
+PLACEHOLDER_EMAIL = "mesa-healthcheck@example.invalid"
 PLACEHOLDER_USERNAME = "thneg404q7x9z2"
 
 _EMAIL_CATEGORIES = {"verified", "heuristic", "manual"}
@@ -60,18 +60,7 @@ def _parse_timestamp(value: object) -> datetime | None:
 
 
 def get_health_dir() -> Path:
-    override = os.environ.get("TRACKHER_HEALTH_DIR", "").strip()
-    if override:
-        return Path(override).expanduser().resolve()
-
-    home = Path.home()
-    if os.name == "nt":
-        root = Path(os.environ.get("LOCALAPPDATA", home / "AppData" / "Local"))
-        return root / "Trackher" / "health"
-    if platform.system() == "Darwin":
-        return home / "Library" / "Application Support" / "Trackher" / "health"
-    root = Path(os.environ.get("XDG_STATE_HOME", home / ".local" / "state"))
-    return root / "trackher" / "health"
+    return user_state_dir("health")
 
 
 def _cache_file(cache_dir: Path | None = None) -> Path:
@@ -372,7 +361,7 @@ async def _live_probe_email_account(
     probe_url = str(platform_def.get("probe_url", "")).format(
         email=quote(PLACEHOLDER_EMAIL, safe="")
     )
-    headers = {"User-Agent": f"Trackher/{__version__}"}
+    headers = {"User-Agent": f"Mesa/{__version__}"}
     headers.update({str(key): str(value) for key, value in platform_def.get("headers", {}).items()})
     response = await client.get(probe_url, follow_redirects=True, headers=headers)
     if response.status_code == 429:
@@ -407,7 +396,7 @@ async def _live_probe_email_breach(
         params={"truncateResponse": "true"},
         headers={
             "hibp-api-key": api_key,
-            "User-Agent": f"Trackher/{__version__}",
+            "User-Agent": f"Mesa/{__version__}",
             "Accept": "application/json",
         },
     )
@@ -500,7 +489,7 @@ async def _run_live_health(
     timeout = httpx.Timeout(10.0, connect=6.0)
     limits = httpx.Limits(max_connections=12, max_keepalive_connections=6)
     headers = {
-        "User-Agent": f"Trackher/{__version__}",
+        "User-Agent": f"Mesa/{__version__}",
         "Accept": "text/html,application/json,*/*",
     }
 

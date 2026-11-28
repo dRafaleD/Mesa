@@ -1,4 +1,4 @@
-"""Centralized application logging with redaction for Trackher."""
+"""Centralized application logging with redaction for Mesa."""
 
 from __future__ import annotations
 
@@ -10,7 +10,7 @@ import sys
 from typing import Any
 
 
-LOGGER_NAME = "trackher"
+LOGGER_NAME = "mesa"
 DEFAULT_LOG_LEVEL = "WARNING"
 
 _EMAIL_PATTERN = re.compile(
@@ -61,20 +61,20 @@ class SafeStreamHandler(logging.StreamHandler):
     def handleError(self, record: logging.LogRecord) -> None:  # noqa: N802
         try:
             stream = self.stream if isinstance(self.stream, io.TextIOBase) else sys.stderr
-            stream.write("Trackher logging failure suppressed.\n")
+            stream.write("Mesa logging failure suppressed.\n")
         except Exception:
             pass
 
 
 def _normalize_level(level: str | None) -> int:
-    raw_level = (level or os.environ.get("TRACKHER_LOG_LEVEL", DEFAULT_LOG_LEVEL)).strip().upper()
+    raw_level = (level or os.environ.get("MESA_LOG_LEVEL", os.environ.get("TRACKHER_LOG_LEVEL", DEFAULT_LOG_LEVEL))).strip().upper()
     return getattr(logging, raw_level, logging.WARNING)
 
 
 def configure_logging(level: str | None = None) -> logging.Logger:
-    """Configure Trackher root logger once."""
+    """Configure Mesa root logger once."""
     logger = logging.getLogger(LOGGER_NAME)
-    configured = getattr(logger, "_trackher_configured", False)
+    configured = getattr(logger, "_mesa_configured", False)
     if configured:
         logger.setLevel(_normalize_level(level))
         return logger
@@ -93,7 +93,7 @@ def configure_logging(level: str | None = None) -> logging.Logger:
     logger.addHandler(handler)
     logger.setLevel(_normalize_level(level))
     logger.propagate = False
-    logger._trackher_configured = True  # type: ignore[attr-defined]
+    logger._mesa_configured = True  # type: ignore[attr-defined]
     return logger
 
 

@@ -339,7 +339,7 @@ def export_case_html(path, case):
     from html import escape
     from utils.finding_reviews import review_for, REVIEW_STATES, VIEW_STATES, PRIORITIES
     validate_case(case)
-    parts = ['<!doctype html><html lang="tr"><meta charset="utf-8"><title>Trackher araştırması</title>',
+    parts = ['<!doctype html><html lang="tr"><meta charset="utf-8"><title>Mesa araştırması</title>',
              '<style>body{background:#0c1420;color:#cad8e8;font:15px system-ui;max-width:1100px;margin:30px auto;padding:20px}section{background:#152130;padding:20px;margin:20px 0;border-radius:12px}pre{white-space:pre-wrap;overflow-wrap:anywhere}summary{cursor:pointer;color:#50d7e8}table{border-collapse:collapse;width:100%}td,th{padding:8px;border-bottom:1px solid #304459;text-align:left}a{color:#50d7e8}</style>',
              '<h1>' + escape(case['title']) + '</h1>', '<p>' + escape(', '.join(case.get('tags', []))) + '</p>',
              '<pre>' + escape(case.get('notes', '')) + '</pre>',

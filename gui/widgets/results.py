@@ -101,14 +101,14 @@ class ScanResultsMixin:
 
         style = ttk.Style(self)
         style.theme_use('clam')
-        style.configure('Trackher.Treeview', background='#111c29', fieldbackground='#111c29', foreground='#cad8e8', borderwidth=0, rowheight=32, font=('Segoe UI', 11))
-        style.configure('Trackher.Treeview.Heading', background='#1b2a3c', foreground='#d4e2f1', relief='flat', font=('Segoe UI', 10, 'bold'))
-        style.map('Trackher.Treeview', background=[('selected', '#20495d')], foreground=[('selected', '#ffffff')])
+        style.configure('Mesa.Treeview', background='#111c29', fieldbackground='#111c29', foreground='#cad8e8', borderwidth=0, rowheight=32, font=('Segoe UI', 11))
+        style.configure('Mesa.Treeview.Heading', background='#1b2a3c', foreground='#d4e2f1', relief='flat', font=('Segoe UI', 10, 'bold'))
+        style.map('Mesa.Treeview', background=[('selected', '#20495d')], foreground=[('selected', '#ffffff')])
         holder = ctk.CTkFrame(panel, fg_color='transparent')
         holder.grid(row=2, column=0, sticky='nsew', padx=16)
         holder.grid_columnconfigure(0, weight=1)
         holder.grid_rowconfigure(0, weight=1)
-        self.results_tree = ttk.Treeview(holder, columns=('site', 'status', 'detail'), show='headings', style='Trackher.Treeview', selectmode='browse', height=4)
+        self.results_tree = ttk.Treeview(holder, columns=('site', 'status', 'detail'), show='headings', style='Mesa.Treeview', selectmode='browse', height=4)
         for key, title, width in (('site', 'PLATFORM / HİZMET', 210), ('status', 'DURUM', 150), ('detail', 'AÇIKLAMA', 430)):
             self.results_tree.heading(key, text=title)
             self.results_tree.column(key, width=width, minwidth=100, stretch=True)

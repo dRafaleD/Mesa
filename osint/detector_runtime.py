@@ -1,4 +1,4 @@
-"""Shared detector runtime helpers for Trackher OSINT checks."""
+"""Shared detector runtime helpers for Mesa OSINT checks."""
 
 from __future__ import annotations
 

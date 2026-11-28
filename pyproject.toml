@@ -3,14 +3,14 @@ requires = ["setuptools>=69", "wheel"]
 build-backend = "setuptools.build_meta"
 
 [project]
-name = "Trackher"
+name = "mesa-privacy-toolkit"
 dynamic = ["version"]
 description = "Digital Footprint & Privacy Toolkit"
 readme = "README.md"
 requires-python = ">=3.10"
 license = "MIT"
 license-files = ["LICENSE"]
-authors = [{ name = "Trackher contributors" }]
+authors = [{ name = "Mesa contributors" }]
 dependencies = [
   "rich>=13.0.0,<16.0.0",
   "httpx>=0.27.0,<1.0.0",
@@ -30,8 +30,12 @@ classifiers = [
   "Environment :: Win32 (MS Windows)",
 ]
 
+[project.urls]
+Repository = "https://github.com/dRafaleD/The-Trackher"
+Issues = "https://github.com/dRafaleD/The-Trackher/issues"
+
 [project.scripts]
-trackher = "main:main"
+mesa = "main:main"
 
 [tool.setuptools]
 packages = ["assets", "footprint", "osint", "utils", "gui", "gui.tabs", "gui.widgets"]
@@ -40,7 +44,7 @@ include-package-data = true
 
 [tool.setuptools.package-data]
 osint = ["*.json"]
-assets = ["logo.jpg", "trackher-banner.png", "trackher-terminal.png"]
+assets = ["mesa-logo.png", "mesa-banner.png"]
 
 [tool.setuptools.dynamic]
 version = { attr = "utils.__version__" }

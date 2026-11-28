@@ -1,7 +1,9 @@
-"""Resource and launcher helpers for source, installed, and frozen Trackher runs."""
+"""Resource and launcher helpers for source, installed, and frozen Mesa runs."""
 
 from __future__ import annotations
 
+import os
+import platform
 import sys
 from pathlib import Path
 
@@ -46,3 +48,27 @@ def launcher_arguments(*args: str) -> list[str]:
     if is_frozen():
         return [str(Path(sys.executable)), *args]
     return [sys.executable, str(project_root() / "main.py"), *args]
+
+
+def user_state_dir(component: str) -> Path:
+    """Resolve Mesa state while continuing to use existing Trackher data."""
+    variable = f"{component.upper()}_DIR"
+    for prefix in ("MESA", "TRACKHER"):
+        override = os.environ.get(f"{prefix}_{variable}", "").strip()
+        if override:
+            return Path(override).expanduser().resolve()
+
+    home = Path.home()
+    if os.name == "nt":
+        root = Path(os.environ.get("LOCALAPPDATA", home / "AppData" / "Local"))
+        current_name, legacy_name = "Mesa", "Trackher"
+    elif platform.system() == "Darwin":
+        root = home / "Library" / "Application Support"
+        current_name, legacy_name = "Mesa", "Trackher"
+    else:
+        root = Path(os.environ.get("XDG_STATE_HOME", home / ".local" / "state"))
+        current_name, legacy_name = "mesa", "trackher"
+
+    current = root / current_name / component
+    legacy = root / legacy_name / component
+    return legacy if not current.exists() and legacy.is_dir() else current

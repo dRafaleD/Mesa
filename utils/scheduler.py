@@ -12,6 +12,7 @@ from utils.app_paths import launcher_arguments
 from utils.display import print_error, print_info, print_success
 
 
+# Stable identifiers keep an existing cleanup schedule from being duplicated.
 TASK_LABEL = "com.trackher.cleanup"
 CRON_MARKER = "# trackher-cleaner"
 LEGACY_CRON_MARKER = "# digitalayakizi-cleaner"

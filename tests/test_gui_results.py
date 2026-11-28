@@ -2,7 +2,7 @@
 import unittest
 from unittest.mock import Mock, patch
 
-from gui import TrackherApp
+from gui import MesaApp
 from gui.widgets.results import filter_rows, public_link, result_row
 
 

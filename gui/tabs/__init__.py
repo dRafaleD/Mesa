@@ -1,1 +1,1 @@
-"""Trackher GUI tab implementations."""
+"""Mesa GUI tab implementations."""

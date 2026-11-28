@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-Trackher command-line interface.
+Mesa command-line interface.
 
 The tool combines local cleanup helpers with cautious username and email OSINT
 checks, breach lookups, and search-link generation.
@@ -62,9 +62,9 @@ def positive_int(value: str) -> int:
 def build_parser() -> argparse.ArgumentParser:
     """Create the CLI argument parser."""
     parser = argparse.ArgumentParser(
-        prog="trackher",
+        prog="mesa",
         description=(
-            "Trackher\n"
+            "Mesa\n"
             "    Digital footprint and privacy toolkit for Windows, macOS, and Linux.\n"
             "    Provides cleanup, secure deletion, and cautious username/email OSINT."
         ),
@@ -200,7 +200,7 @@ def build_parser() -> argparse.ArgumentParser:
     general_group.add_argument(
         "--version",
         action="version",
-        version=f"Trackher {__version__}",
+        version=f"Mesa {__version__}",
         help="Show the version and exit",
     )
     general_group.add_argument(
@@ -450,7 +450,7 @@ def launch_gui(logger: logging.Logger, parser: argparse.ArgumentParser) -> None:
     try:
         import gui
 
-        app = gui.TrackherApp()
+        app = gui.MesaApp()
         app.mainloop()
     except ImportError:
         safe_log(logger, logging.ERROR, "GUI import failed")
@@ -713,7 +713,7 @@ def main(argv=None) -> None:
     ):
         from utils.reporter import generate_report
 
-        output_file = f"trackher_report_{args.report}"
+        output_file = f"mesa_report_{args.report}"
         generate_report(report_data, output_file, format_type=args.report)
 
     console.print()

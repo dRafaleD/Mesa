@@ -3,7 +3,7 @@ import threading
 import unittest
 from unittest.mock import Mock, call, patch
 
-from gui import TERMINAL_MAX_LINES, TERMINAL_RETAIN_LINES, TrackherApp
+from gui import TERMINAL_MAX_LINES, TERMINAL_RETAIN_LINES, MesaApp
 
 
 class GuiMemoryTests(unittest.TestCase):
@@ -15,8 +15,8 @@ class GuiMemoryTests(unittest.TestCase):
 
         return runner
 
-    def make_app(self) -> TrackherApp:
-        app = object.__new__(TrackherApp)
+    def make_app(self) -> MesaApp:
+        app = object.__new__(MesaApp)
         app._ui_queue = queue.Queue()
         app._ui_state_lock = threading.Lock()
         app._closing = threading.Event()

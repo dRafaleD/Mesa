@@ -26,7 +26,7 @@ from utils import __version__
 LOGGER = get_logger("gui")
 
 
-class TrackherApp(
+class MesaApp(
     ctk.CTk,
     UiWorkerMixin,
     TerminalOutputMixin,
@@ -37,7 +37,7 @@ class TrackherApp(
     OsintTabMixin,
     CleanupTabMixin,
 ):
-    """Trackher's existing root window and shared GUI state."""
+    """Mesa's existing root window and shared GUI state."""
 
     def __init__(self):
         configure_theme()
@@ -51,7 +51,7 @@ class TrackherApp(
         self.profile_var = tk.StringVar(value=DEFAULT_SCAN_PROFILE)
         self.health_live_var = tk.IntVar(value=0)
 
-        self.title("Trackher - Digital Footprint & Privacy Toolkit")
+        self.title("Mesa - Digital Footprint & Privacy Toolkit")
         scaling = self._get_window_scaling()
         width = min(1180, int(self.winfo_screenwidth() / scaling) - 60)
         height = min(860, int(self.winfo_screenheight() / scaling) - 100)
@@ -74,7 +74,7 @@ class TrackherApp(
         self.header_frame = ctk.CTkFrame(self, fg_color="transparent")
         self.header_frame.pack(padx=28, pady=(10, 4), fill="x")
 
-        logo_path = resource_path("assets", "logo.jpg")
+        logo_path = resource_path("assets", "mesa-logo.png")
         if logo_path.exists():
             with Image.open(logo_path) as source_image:
                 image = source_image.copy()
@@ -84,7 +84,7 @@ class TrackherApp(
 
         self.lbl_title = ctk.CTkLabel(
             self.header_frame,
-            text="TRACKHER",
+            text="Mesa",
             font=ctk.CTkFont(size=25, weight="bold"),
             text_color="#50d7e8",
         )
@@ -151,8 +151,8 @@ class TrackherApp(
         self.tabview.pack(padx=24, pady=(0, 8), fill='both', expand=True)
 
     def _initialize_runtime_status(self):
-        self.print_to_terminal("root@trackher:~# System initialized.")
-        self.print_to_terminal("root@trackher:~# Modules loaded. Awaiting instructions...\n")
+        self.print_to_terminal("root@mesa:~# System initialized.")
+        self.print_to_terminal("root@mesa:~# Modules loaded. Awaiting instructions...\n")
         runtime_state = validate_runtime()
         for warning in runtime_state.get("warnings", []):
             self.print_to_terminal(f"  [i] Runtime warning: {warning}")
@@ -168,5 +168,5 @@ class TrackherApp(
 
 def launch() -> None:
     """Run the GUI directly while keeping main.py's explicit GUI path unchanged."""
-    app = TrackherApp()
+    app = MesaApp()
     app.mainloop()

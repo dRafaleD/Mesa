@@ -125,7 +125,7 @@ class ResearchCliTests(unittest.TestCase):
                      patch('osint.intelligence.research_public', new=AsyncMock(return_value=rows)) as job:
                     main.main()
                 job.assert_awaited_once_with('mentions', 'sample brand')
-                html = Path('trackher_report_html.html').read_text(encoding='utf-8')
+                html = Path('mesa_report_html.html').read_text(encoding='utf-8')
                 self.assertIn('&lt;candidate&gt;', html)
                 self.assertNotIn('<candidate>', html)
             finally:

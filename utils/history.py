@@ -1,17 +1,16 @@
-"""Local scan history storage and diffing for Trackher."""
+"""Local scan history storage and diffing for Mesa."""
 
 from __future__ import annotations
 
 import hashlib
 import json
 import logging
-import os
-import platform
 import shutil
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
+from utils.app_paths import user_state_dir
 from utils.app_logging import get_logger, safe_log
 from utils.profiles import DEFAULT_SCAN_PROFILE, normalize_scan_profile
 
@@ -32,18 +31,7 @@ def _hash_value(value: str, *, casefold: bool = False) -> str:
 
 
 def get_history_dir() -> Path:
-    override = os.environ.get("TRACKHER_HISTORY_DIR", "").strip()
-    if override:
-        return Path(override).expanduser().resolve()
-
-    home = Path.home()
-    if os.name == "nt":
-        root = Path(os.environ.get("LOCALAPPDATA", home / "AppData" / "Local"))
-        return root / "Trackher" / "history"
-    if platform.system() == "Darwin":
-        return home / "Library" / "Application Support" / "Trackher" / "history"
-    root = Path(os.environ.get("XDG_STATE_HOME", home / ".local" / "state"))
-    return root / "trackher" / "history"
+    return user_state_dir("history")
 
 
 def _snapshot_file(scope_id: str, history_dir: Path | None = None) -> Path:

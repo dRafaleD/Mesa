@@ -30,7 +30,7 @@ class TerminalHomeTests(unittest.TestCase):
         with patch('utils.terminal_home.sys.stdin.isatty', return_value=True), patch.dict(os.environ, {}, clear=True):
             self.assertTrue(animation_enabled(console))
             self.assertFalse(animation_enabled(console, True))
-            for name in ('NO_COLOR', 'TRACKHER_NO_ANIMATION'):
+            for name in ('NO_COLOR', 'MESA_NO_ANIMATION', 'TRACKHER_NO_ANIMATION'):
                 with patch.dict(os.environ, {name: ''}):
                     self.assertFalse(animation_enabled(console))
             with patch.dict(os.environ, {'TERM': 'dumb'}):
@@ -67,7 +67,7 @@ class TerminalHomeTests(unittest.TestCase):
             console.print(compose_home(console, 'test', '303', '111'))
             text = console.file.getvalue()
             self.assertLessEqual(max(map(len, text.splitlines())), width)
-            for label in ('TRACKHER', 'ANA MENÜ', 'Bahsedilme', 'Web geçmişi'):
+            for label in ('MESA', 'ANA MENÜ', 'Bahsedilme', 'Web geçmişi'):
                 self.assertIn(label, text)
 
     def test_boot_restores_cursor_on_interruption(self):

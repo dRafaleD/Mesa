@@ -259,7 +259,7 @@ async def check_public_profile_email(email: str, client: httpx.AsyncClient, plat
     if not probe_url:
         return _base_result(platform, MANUAL, "No public profile probe configured")
 
-    headers = {"User-Agent": f"Trackher/{__version__}", "Accept": "application/json"}
+    headers = {"User-Agent": f"Mesa/{__version__}", "Accept": "application/json"}
     headers.update({str(key): str(value) for key, value in platform.get("headers", {}).items()})
 
     try:
@@ -375,7 +375,7 @@ async def check_github_commit_email(
 ) -> dict[str, Any]:
     """Search GitHub's public commit index for an exact author-email match."""
     headers = {
-        "User-Agent": f"Trackher/{__version__}",
+        "User-Agent": f"Mesa/{__version__}",
         "Accept": "application/vnd.github+json",
     }
     try:
@@ -475,7 +475,7 @@ async def check_documented_email_lookup(
         str(key): _format_email_template(value, email)
         for key, value in dict(platform.get("probe_params", {})).items()
     }
-    headers = {"User-Agent": f"Trackher/{__version__}"}
+    headers = {"User-Agent": f"Mesa/{__version__}"}
     headers.update({str(key): str(value) for key, value in platform.get("headers", {}).items()})
 
     api_key_env = str(platform.get("api_key_env", "")).strip()
@@ -684,7 +684,7 @@ async def check_haveibeenpwned(email: str, client: httpx.AsyncClient, platform: 
             params={"truncateResponse": "false"},
             headers={
                 "hibp-api-key": api_key,
-                "User-Agent": f"Trackher/{__version__}",
+                "User-Agent": f"Mesa/{__version__}",
                 "Accept": "application/json",
             },
         )

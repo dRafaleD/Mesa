@@ -1,4 +1,4 @@
-"""Trackher's terminal-only visual boot and bounded, explicit action menu."""
+"""Mesa's terminal-only visual boot and bounded, explicit action menu."""
 import os
 import platform
 import sys
@@ -26,13 +26,6 @@ RADAR = (
     '     \\    `-----\'    /     ',
     '       `-----------\'       ',
 )
-WORDMARK = (
-    r' _____ ____      _    ____ _  ___   _ _____ ____  ',
-    r'|_   _|  _ \    / \  / ___| |/ / | | | ____|  _ \ ',
-    r"  | | | |_) |  / _ \| |   | ' /| |_| |  _| | |_) |",
-    r'  | | |  _ <  / ___ \ |___| . \|  _  | |___|  _ < ',
-    r'  |_| |_| \_\/_/   \_\____|_|\_\_| |_|_____|_| \_\ ',
-)
 CHOICES = {
     '1': ('Kullanıcı adı', '--username', 'Kullanıcı adı'),
     '2': ('E-posta', '--email', 'E-posta adresi'),
@@ -53,7 +46,7 @@ def interactive(console):
 def animation_enabled(console, no_animation=False):
     return (interactive(console) and console.size.width >= 60 and console.size.height >= 22
             and not no_animation and not console.no_color
-            and 'NO_COLOR' not in os.environ and 'TRACKHER_NO_ANIMATION' not in os.environ
+            and not any(name in os.environ for name in ('NO_COLOR', 'MESA_NO_ANIMATION', 'TRACKHER_NO_ANIMATION'))
             and os.environ.get('TERM') != 'dumb')
 
 
@@ -67,7 +60,7 @@ def compose_home(console, version, username_count, email_count):
         hero.add_column(no_wrap=True)
     hero.add_column()
     info = Text(style=BODY)
-    info.append(f'trackher@local  v{version}\n', style=f'bold {GREEN}')
+    info.append(f'mesa@local  v{version}\n', style=f'bold {GREEN}')
     info.append('─' * 30 + '\n', style='#3e5d44')
     details = [('Araç', 'Digital Footprint & Privacy Toolkit'),
                ('Sistem', f'{platform.system()} / {platform.machine()}'),
@@ -85,9 +78,8 @@ def compose_home(console, version, username_count, email_count):
         hero.add_row(emblem, info)
     else:
         hero.add_row(info)
-    title = Text('TRACKHER', style=f'bold {GREEN}')
-    brand = Text('\n'.join(WORDMARK), style=f'bold {GREEN}') if tall and width >= 74 else Text('T R A C K H E R', style=f'bold {GREEN}')
-    body = Group(brand, Text(''), hero) if tall else hero
+    title = Text('MESA', style=f'bold {GREEN}')
+    body = Group(Text('M E S A', style=f'bold {GREEN}'), Text(''), hero) if tall else hero
     header = Panel(body, title=title, subtitle=Text('PUBLIC SOURCE INTELLIGENCE', style=MUTED),
                    border_style='#3e5d44', box=box.ROUNDED, padding=(0, 1), width=width)
     menu = Table.grid(expand=True, padding=(0, 2))
@@ -109,8 +101,8 @@ def compose_home(console, version, username_count, email_count):
             menu.add_row(entries[i], entries[i + 5])
     actions = Panel(menu, title=Text('ANA MENÜ', style=f'bold {GREEN}'), border_style='#33414d',
                     box=box.ROUNDED, padding=(0, 1), width=width)
-    footer = Text('trackher --help  ·  trackher --gui  ·  --no-animation\n', style=MUTED)
-    footer.append('trackher@osint ~ $', style=f'bold {GREEN}')
+    footer = Text('mesa --help  ·  mesa --gui  ·  --no-animation\n', style=MUTED)
+    footer.append('mesa@osint ~ $', style=f'bold {GREEN}')
     return Group(header, actions, footer)
 
 
@@ -152,7 +144,7 @@ def run_menu(console, execute, *, redraw, read=None):
         read = console.input
     try:
         while True:
-            choice = read('[bold #68d342]trackher › [/]').strip().lower()
+            choice = read('[bold #68d342]mesa › [/]').strip().lower()
             if choice in ('0', 'q', 'quit', 'exit', 'çıkış'):
                 return
             if choice in ('?', 'h', 'help', 'yardım'):

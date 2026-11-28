@@ -807,7 +807,7 @@ async def check_username_async(
         return []
 
     headers = {
-        "User-Agent": f"Trackher/{__version__}",
+        "User-Agent": f"Mesa/{__version__}",
         "Accept": "text/html,application/xhtml+xml,application/json;q=0.9,*/*;q=0.8",
         "Accept-Language": "en-US,en;q=0.9",
         "DNT": "1",

@@ -1,4 +1,4 @@
-"""Built-in Trackher scan profiles and selection helpers."""
+"""Built-in Mesa scan profiles and selection helpers."""
 
 from __future__ import annotations
 

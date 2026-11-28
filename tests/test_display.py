@@ -24,10 +24,10 @@ class TerminalDisplayTests(unittest.TestCase):
             callback()
         return buffer.getvalue()
 
-    def test_banner_branding_uses_trackher(self):
+    def test_banner_branding_uses_mesa(self):
         output = self.capture(display.show_banner)
 
-        self.assertIn("TRACKHER", output)
+        self.assertIn("MESA", output)
         self.assertIn("Digital Footprint & Privacy Toolkit", output)
         self.assertNotIn("Digital Ayak Izi", output)
 
@@ -44,10 +44,10 @@ class TerminalDisplayTests(unittest.TestCase):
         self.assertIn(f"v{__version__}", output)
         self.assertIn(f"{username_count} platforms", output)
         self.assertIn(f"{email_count} services", output)
-        self.assertIn("trackher --gui", output)
+        self.assertIn("mesa --gui", output)
         self.assertIn("ANA MENÜ", output)
-        self.assertIn("trackher@local", output)
-        self.assertIn("trackher@osint ~ $", output)
+        self.assertIn("mesa@local", output)
+        self.assertIn("mesa@osint ~ $", output)
         self.assertNotIn("Project Identity", output)
         self.assertNotIn("Investigation", output)
         self.assertNotIn("Build", output)
@@ -71,10 +71,10 @@ class TerminalDisplayTests(unittest.TestCase):
             parser.parse_args(examples[-1])
         self.assertEqual(raised.exception.code, 0)
 
-    def test_home_screen_removes_duplicate_plain_trackher_and_hotkeys(self):
+    def test_home_screen_removes_duplicate_plain_mesa_and_hotkeys(self):
         output = self.capture(display.show_home_screen)
 
-        self.assertEqual(output.count("TRACKHER"), 1)
+        self.assertEqual(output.count("MESA"), 1)
         self.assertIn("[7] Bahsedilme", output)
         self.assertIn("[9] Grafik arayüz", output)
         self.assertEqual(output.count("[9]"), 1)
@@ -84,10 +84,10 @@ class TerminalDisplayTests(unittest.TestCase):
     def test_home_screen_falls_back_cleanly_on_narrow_terminals(self):
         output = self.capture(display.show_home_screen, width=72)
 
-        self.assertIn("TRACKHER", output)
+        self.assertIn("MESA", output)
         self.assertIn("[1] Kullanıcı adı", output)
-        self.assertIn("trackher --help", output)
-        self.assertIn("trackher@osint ~ $", output)
+        self.assertIn("mesa --help", output)
+        self.assertIn("mesa@osint ~ $", output)
         self.assertNotIn("Investigation", output)
         self.assertNotIn("Build", output)
         self.assertTrue(output.strip())

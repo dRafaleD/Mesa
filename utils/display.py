@@ -1,5 +1,5 @@
 """
-Terminal display helpers for Trackher.
+Terminal display helpers for Mesa.
 
 The output stays readable on Windows, macOS, and Linux terminals while using
 Rich for tables and section headers.
@@ -34,23 +34,15 @@ for stream in (sys.stdout, sys.stderr):
 
 console = Console()
 
-BANNER = r"""
- _______ ____      _     ____ _  ____ _   _ _____ ____
-|_   _|  _ \    / \   / ___| |/ /| | | | ____|  _ \
-  | | | |_) |  / _ \ | |   | ' / | |_| |  _| | |_) |
-  | | |  _ <  / ___ \| |___| . \ |  _  | |___|  _ <
-  |_| |_| \_\/_/   \_\\____|_|\_\|_| |_|_____|_| \_\
-"""
-
 HOME_EXAMPLES = (
-    "trackher --username <username>",
-    "trackher --email <email>",
-    "trackher --profile quick --username <username>",
-    "trackher --profile standard --email <email>",
-    "trackher --profile deep --username <username>",
-    "trackher --health-check",
-    "trackher --gui",
-    "trackher --help",
+    "mesa --username <username>",
+    "mesa --email <email>",
+    "mesa --profile quick --username <username>",
+    "mesa --profile standard --email <email>",
+    "mesa --profile deep --username <username>",
+    "mesa --health-check",
+    "mesa --gui",
+    "mesa --help",
 )
 
 USERNAME_UNKNOWN_CAUSE_LABELS = {
@@ -81,8 +73,8 @@ USERNAME_UNKNOWN_CAUSE_ORDER = (
 
 
 def show_banner() -> None:
-    """Compact Trackher identity for explicit CLI commands; no boot animation."""
-    title = Text('TRACKHER', style='bold #68d342')
+    """Compact Mesa identity for explicit CLI commands; no boot animation."""
+    title = Text('MESA', style='bold #68d342')
     title.append(f'  v{__version__}\n', style='dim')
     title.append('Digital Footprint & Privacy Toolkit', style='#8b9aaa')
     console.print(Panel(title, border_style='#3e5d44', box=box.ROUNDED, expand=False))

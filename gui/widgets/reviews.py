@@ -27,7 +27,7 @@ class FindingReviewMixin:
         holder.grid(row=1, column=0, sticky='nsew')
         holder.grid_columnconfigure(0, weight=1)
         holder.grid_rowconfigure(0, weight=1)
-        self.review_tree = ttk.Treeview(holder, columns=('site', 'handle', 'detection', 'review', 'priority', 'tags'), show='headings', selectmode='extended', style='Trackher.Treeview', height=4)
+        self.review_tree = ttk.Treeview(holder, columns=('site', 'handle', 'detection', 'review', 'priority', 'tags'), show='headings', selectmode='extended', style='Mesa.Treeview', height=4)
         for name, label, width in [('site', 'PLATFORM', 160), ('handle', 'HEDEF / KULLANICI', 175),
                                    ('detection', 'TARAMA SONUCU', 160), ('review', 'ANALİST İNCELEMESİ', 160),
                                    ('priority', 'ÖNCELİK', 80), ('tags', 'ETİKETLER', 170)]:

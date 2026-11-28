@@ -254,7 +254,10 @@ class ResearchTabMixin(FindingReviewMixin):
     def _open_case(self):
         if not self._case_idle():
             return
-        path = filedialog.askopenfilename(parent=self, filetypes=[('Trackher araştırması', '*.trackher.json'), ('JSON', '*.json')])
+        path = filedialog.askopenfilename(
+            parent=self,
+            filetypes=[('Mesa / Trackher', ('*.mesa.json', '*.trackher.json')), ('JSON', '*.json')],
+        )
         if not path:
             return
         try:
@@ -271,7 +274,7 @@ class ResearchTabMixin(FindingReviewMixin):
         if not self._case_idle():
             return False
         self._update_case_notes()
-        path = self._case_path or filedialog.asksaveasfilename(parent=self, defaultextension='.trackher.json', filetypes=[('Trackher araştırması', '*.trackher.json')])
+        path = self._case_path or filedialog.asksaveasfilename(parent=self, defaultextension='.mesa.json', filetypes=[('Mesa araştırması', '*.mesa.json')])
         if not path:
             return False
         try:

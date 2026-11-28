@@ -23,7 +23,7 @@
       "profile_url": "html_url"
     },
     "headers": {
-      "User-Agent": "Trackher"
+      "User-Agent": "Mesa"
     },
     "actions": [
       {
@@ -66,7 +66,7 @@
       "profile_url": "web_url"
     },
     "headers": {
-      "User-Agent": "Trackher"
+      "User-Agent": "Mesa"
     },
     "actions": [
       {

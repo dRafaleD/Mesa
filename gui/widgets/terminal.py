@@ -36,7 +36,7 @@ def terminal_category(line: str) -> str:
         return 'heading'
     if text.startswith('[i] runtime warning:'):
         return 'warning'
-    if text.startswith(('[i]', '[+]', '->', 'root@trackher:')):
+    if text.startswith(('[i]', '[+]', '->', 'root@mesa:')):
         return 'info'
     return 'body'
 
