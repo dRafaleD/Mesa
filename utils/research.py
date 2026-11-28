@@ -3,10 +3,8 @@ from copy import deepcopy
 from datetime import datetime, timezone
 import hashlib
 import json
-import os
-from pathlib import Path
-import tempfile
 
+from utils.atomic_write import write_atomic
 from utils.public_data import public_url, profile_key, research_key
 from utils.correlation import _build_nodes, _pairwise_evidence
 
@@ -84,18 +82,7 @@ def save_case(path, data):
     encoded = json.dumps(data, ensure_ascii=False, indent=2).encode('utf-8')
     if len(encoded) > MAX_CASE_BYTES:
         raise ValueError('Araştırma dosyası 20 MB sınırını aşıyor')
-    path = Path(path)
-    # Atomic replacement keeps the previous file intact if writing fails.
-    fd, temp = tempfile.mkstemp(prefix='.trackher-', dir=path.parent)
-    try:
-        with os.fdopen(fd, 'wb') as stream:
-            stream.write(encoded)
-            stream.flush()
-            os.fsync(stream.fileno())
-        os.replace(temp, path)
-    finally:
-        if os.path.exists(temp):
-            os.unlink(temp)
+    write_atomic(path, encoded)
 
 
 def compare_scans(previous, current):
@@ -382,4 +369,4 @@ def export_case_html(path, case):
             parts.append('<details><summary>' + escape(str(row.get('platform') or row.get('service') or 'Record')) + ' · ' + escape(str(row.get('status', 'UNKNOWN'))) + '</summary>' + review_html + '<pre>' + escape(json.dumps(row, ensure_ascii=False, indent=2)) + '</pre></details>')
         parts.append('</section>')
     parts.append('</html>')
-    Path(path).write_text(''.join(parts), encoding='utf-8')
+    write_atomic(path, ''.join(parts).encode('utf-8'))

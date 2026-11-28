@@ -6,6 +6,7 @@ from datetime import datetime
 from html import escape
 from urllib.parse import urlparse
 
+from utils.atomic_write import write_atomic
 from utils.display import (
     format_username_unknown_breakdown,
     print_error,
@@ -430,8 +431,8 @@ def export_to_json(data: dict, filepath: str) -> None:
     """Save results as a JSON report."""
     try:
         payload = _prepare_report_data(data)
-        with open(filepath, "w", encoding="utf-8") as file_obj:
-            json.dump(payload, file_obj, ensure_ascii=False, indent=4)
+        encoded = json.dumps(payload, ensure_ascii=False, indent=4).encode("utf-8")
+        write_atomic(filepath, encoded)
         print_success(f"JSON report saved: {filepath}")
     except OSError as exc:
         print_error(f"Could not save JSON report: {exc}")
@@ -686,8 +687,7 @@ def export_to_html(data: dict, filepath: str) -> None:
         </html>
         """
 
-        with open(filepath, "w", encoding="utf-8") as file_obj:
-            file_obj.write(html_content)
+        write_atomic(filepath, html_content.encode("utf-8"))
         print_success(f"HTML report saved: {filepath}")
     except OSError as exc:
         print_error(f"Could not save HTML report: {exc}")
