@@ -6,7 +6,8 @@ from unittest.mock import Mock, patch
 
 from rich.console import Console
 
-from utils.terminal_home import animation_enabled, compose_home, play_boot, run_menu, show_home, CHOICES
+from utils.branding import MASK
+from utils.terminal_home import CHOICES, animation_enabled, compose_home, play_boot, reveal_dots, run_menu, show_home
 
 
 class TerminalHomeTests(unittest.TestCase):
@@ -69,6 +70,25 @@ class TerminalHomeTests(unittest.TestCase):
             self.assertLessEqual(max(map(len, text.splitlines())), width)
             for label in ('MESA', 'ANA MENÜ', 'Bahsedilme', 'Web geçmişi'):
                 self.assertIn(label, text)
+
+    def test_wide_home_renders_the_shared_portrait(self):
+        console = self.console(96, 36)
+        console.print(compose_home(console, "test", "303", "111"))
+        output = console.file.getvalue()
+        for row in MASK:
+            self.assertIn(row.strip(), output)
+
+    def test_boot_only_reveals_dots_from_the_final_glyph(self):
+        for value in range(1, 256):
+            glyph = chr(0x2800 + value)
+            previous = 0
+            for progress in (0, 0.25, 0.5, 0.75, 1):
+                visible = reveal_dots(glyph, progress, 17)
+                dots = 0 if visible == " " else ord(visible) - 0x2800
+                self.assertEqual(dots & ~value, 0)
+                self.assertEqual(previous & ~dots, 0)
+                previous = dots
+            self.assertEqual(visible, glyph)
 
     def test_boot_restores_cursor_on_interruption(self):
         console = self.console(90, 35, tty=True)

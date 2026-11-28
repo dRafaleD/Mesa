@@ -11,21 +11,17 @@ from rich.panel import Panel
 from rich.table import Table
 from rich.text import Text
 
+from utils.branding import ACCENT, BORDER, BRIGHT, COMPACT_MASK, FOREGROUND, MASK, MUTED
 
-GREEN = '#68d342'
-MUTED = '#8b9aaa'
-BODY = '#dde5ee'
-RADAR = (
-    '       .-----------.       ',
-    '     /    .-----.    \\     ',
-    '    /   /    |    \\   \\    ',
-    '   |   |  .--+--.  |   |   ',
-    '   |---+--|  o--+--*---|   ',
-    '   |   |  \\--+--/  |   |   ',
-    '    \\   \\    |    /   /    ',
-    '     \\    `-----\'    /     ',
-    '       `-----------\'       ',
+
+WORDMARK = (
+    ' __  __ _____ ____    _    ',
+    '|  \\/  | ____/ ___|  / \\   ',
+    '| |\\/| |  _| \\___ \\ / _ \\  ',
+    '| |  | | |___ ___) / ___ \\ ',
+    '|_|  |_|_____|____/_/   \\_\\ ',
 )
+
 CHOICES = {
     '1': ('Kullanıcı adı', '--username', 'Kullanıcı adı'),
     '2': ('E-posta', '--email', 'E-posta adresi'),
@@ -53,44 +49,54 @@ def animation_enabled(console, no_animation=False):
 def compose_home(console, version, username_count, email_count):
     """Fit the same information to wide, short and narrow terminals."""
     width = min(console.size.width, 108)
-    tall = console.size.height >= 35
+    height = console.size.height
     narrow = width < 68
-    hero = Table.grid(padding=(0, 3))
-    if not narrow and console.size.height >= 22:
-        hero.add_column(no_wrap=True)
-    hero.add_column()
-    info = Text(style=BODY)
-    info.append(f'mesa@local  v{version}\n', style=f'bold {GREEN}')
-    info.append('─' * 30 + '\n', style='#3e5d44')
-    details = [('Araç', 'Digital Footprint & Privacy Toolkit'),
-               ('Sistem', f'{platform.system()} / {platform.machine()}'),
-               ('Runtime', f'Python {platform.python_version()}'),
-               ('Katalog', f'{username_count} platforms / {email_count} services'),
-               ('Mod', 'Açık kaynak OSINT'),
-               ('Kanıt', 'Kaynak / ilişki / zaman çizelgesi')]
+    portrait = MASK if width >= 82 and height >= 31 else COMPACT_MASK
+    show_portrait = (not narrow and height >= 22) or (width >= 48 and height >= 36)
+    hero = Table.grid(padding=(0, 2), collapse_padding=True)
+    if show_portrait and not narrow:
+        hero.add_column(no_wrap=True, vertical="middle")
+    hero.add_column(vertical="middle")
+
+    info = Text(style=FOREGROUND)
+    if width >= 82 and height >= 31:
+        info.append("\n".join(WORDMARK) + "\n", style=ACCENT)
+    info.append(f"mesa@local  v{version}\n", style=f"bold {ACCENT}")
+    info.append("─" * 27 + "\n", style=BORDER)
+    details = (
+        ("Araç", "Digital Footprint & Privacy"),
+        ("Sistem", f"{platform.system()} / {platform.machine()}"),
+        ("Runtime", f"Python {platform.python_version()}"),
+        ("Katalog", f"{username_count} platforms / {email_count} services"),
+        ("Mod", "Açık kaynak OSINT"),
+        ("Rapor", "HTML / JSON"),
+    )
     for label, value in details:
-        info.append(f'{label:<8}', style=f'bold {GREEN}')
-        info.append(value + '\n', style=BODY)
-    for color in ('#33414d', '#3e5d44', GREEN, '#73c7e8', '#c2a6f1', '#e7bd72'):
-        info.append('██', style=color)
-    if len(hero.columns) == 2:
-        emblem = Text('\n'.join(RADAR), style=GREEN)
-        hero.add_row(emblem, info)
+        info.append(f"{label:<8}", style=ACCENT)
+        info.append(value + "\n")
+
+    if show_portrait:
+        emblem = Text("\n".join(portrait), style=ACCENT, justify="center" if narrow else "left")
+        if narrow:
+            hero.add_row(emblem)
+            hero.add_row(info)
+        else:
+            hero.add_row(emblem, info)
     else:
         hero.add_row(info)
-    title = Text('MESA', style=f'bold {GREEN}')
-    body = Group(Text('M E S A', style=f'bold {GREEN}'), Text(''), hero) if tall else hero
-    header = Panel(body, title=title, subtitle=Text('PUBLIC SOURCE INTELLIGENCE', style=MUTED),
-                   border_style='#3e5d44', box=box.ROUNDED, padding=(0, 1), width=width)
+    title = Text("MESA", style=f"bold {ACCENT}")
+    header = Panel(hero, title=title, title_align="left",
+                   subtitle=Text("DİJİTAL AYAK İZİ & GİZLİLİK", style=MUTED),
+                   border_style=BORDER, box=box.ROUNDED, padding=(0, 1), width=width)
     menu = Table.grid(expand=True, padding=(0, 2))
     menu.add_column(ratio=1)
     if not narrow:
         menu.add_column(ratio=1)
     entries = []
     for key, (label, _, _) in CHOICES.items():
-        color = '#73c7e8' if int(key) <= 3 else '#c2a6f1' if int(key) <= 7 else '#e7bd72'
+        color = ACCENT if int(key) <= 3 else MUTED
         text = Text(f'[{key}] ', style=f'bold {color}')
-        text.append(label, style=BODY)
+        text.append(label, style=FOREGROUND)
         entries.append(text)
     entries.append(Text('[0] Çıkış    [?] Yardım', style=MUTED))
     if narrow:
@@ -99,33 +105,56 @@ def compose_home(console, version, username_count, email_count):
     else:
         for i in range(5):
             menu.add_row(entries[i], entries[i + 5])
-    actions = Panel(menu, title=Text('ANA MENÜ', style=f'bold {GREEN}'), border_style='#33414d',
+    actions = Panel(menu, title=Text('ANA MENÜ', style=f'bold {ACCENT}'), border_style=BORDER,
                     box=box.ROUNDED, padding=(0, 1), width=width)
     footer = Text('mesa --help  ·  mesa --gui  ·  --no-animation\n', style=MUTED)
-    footer.append('mesa@osint ~ $', style=f'bold {GREEN}')
+    footer.append('mesa@osint ~ $', style=f'bold {ACCENT}')
     return Group(header, actions, footer)
 
 
-def play_boot(console, screen, *, frames=22, duration=1.25):
-    """Cosmetic scan/decode sweep; never implies that a network scan ran."""
+def reveal_dots(character, progress, phase):
+    """Expose only dots that belong to the final portrait glyph."""
+    mask = ord(character) - 0x2800
+    visible = 0
+    for bit in range(8):
+        threshold = ((bit * 37 + phase) % 89 + 1) / 90
+        if progress >= threshold:
+            visible |= mask & (1 << bit)
+    return chr(0x2800 + visible) if visible else " "
+
+
+def play_boot(console, screen, *, frames=40, duration=2.15):
+    """Sweep, expose the portrait dots, and settle into the static home."""
     lines = console.render_lines(screen, console.options, pad=False)
     if len(lines) >= console.size.height:
         return
-    plain = [''.join(segment.text for segment in line) for line in lines]
-    with Live(console=console, auto_refresh=False, transient=True, vertical_overflow='crop') as live:
+    plain = ["".join(segment.text for segment in line) for line in lines]
+    with Live(console=console, auto_refresh=False, transient=True, vertical_overflow="crop") as live:
         for frame in range(frames):
-            head = int(frame * (len(plain) + 4) / max(frames - 1, 1))
-            text = Text()
-            for index, line in enumerate(plain):
-                if index < head - 2:
-                    text.append(line + '\n', style=GREEN if index < 3 else BODY)
-                elif index <= head:
-                    decoded = ''.join(c if c.isspace() or (pos + frame) % 4 == 0 else '.:+01'[(pos + index + frame) % 5]
-                                      for pos, c in enumerate(line))
-                    text.append(decoded + '\n', style='#bcff9a')
-                else:
-                    text.append(' ' * len(line) + '\n')
-            live.update(text, refresh=True)
+            position = frame / max(frames - 1, 1)
+            if position >= 0.90:
+                live.update(screen, refresh=True)
+            else:
+                beam = int(position * (len(plain) + 5) / 0.85)
+                text = Text()
+                for row, line in enumerate(plain):
+                    age = beam - row
+                    if age < -1:
+                        rendered, style = " " * len(line), MUTED
+                    elif age > 4:
+                        rendered, style = line, FOREGROUND
+                    else:
+                        progress = max(0, age + 1) / 5
+                        rendered = "".join(
+                            reveal_dots(char, progress, row * 11 + column * 7)
+                            if 0x2800 <= ord(char) <= 0x28FF else
+                            char if not char.isalnum() or age >= 2 else
+                            ".:+01"[(row + column + frame) % 5]
+                            for column, char in enumerate(line)
+                        )
+                        style = f"bold {BRIGHT}" if age <= 1 else MUTED
+                    text.append(rendered + "\n", style=style)
+                live.update(text, refresh=True)
             time.sleep(duration / frames)
 
 
@@ -144,7 +173,7 @@ def run_menu(console, execute, *, redraw, read=None):
         read = console.input
     try:
         while True:
-            choice = read('[bold #68d342]mesa › [/]').strip().lower()
+            choice = read(f'[bold {ACCENT}]mesa › [/]').strip().lower()
             if choice in ('0', 'q', 'quit', 'exit', 'çıkış'):
                 return
             if choice in ('?', 'h', 'help', 'yardım'):

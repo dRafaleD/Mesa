@@ -22,6 +22,7 @@ from rich.table import Table
 from rich.text import Text
 
 from utils import __version__
+from utils.branding import ACCENT, BORDER, MUTED
 
 
 for stream in (sys.stdout, sys.stderr):
@@ -74,10 +75,10 @@ USERNAME_UNKNOWN_CAUSE_ORDER = (
 
 def show_banner() -> None:
     """Compact Mesa identity for explicit CLI commands; no boot animation."""
-    title = Text('MESA', style='bold #68d342')
+    title = Text('MESA', style=f'bold {ACCENT}')
     title.append(f'  v{__version__}\n', style='dim')
-    title.append('Digital Footprint & Privacy Toolkit', style='#8b9aaa')
-    console.print(Panel(title, border_style='#3e5d44', box=box.ROUNDED, expand=False))
+    title.append('Digital Footprint & Privacy Toolkit', style=MUTED)
+    console.print(Panel(title, border_style=BORDER, box=box.ROUNDED, expand=False))
 
 
 def _catalog_count(path: Path) -> int | None:
