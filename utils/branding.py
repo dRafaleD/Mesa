@@ -1,8 +1,8 @@
 """Mesa colors and the portrait shared with Banshee and Wraith."""
 
-# Dark palette from the portfolio's CSS root variables.
-ACCENT = "#a3e635"
-BRIGHT = "#bef264"
+# Portfolio neutrals with Mesa's brighter neon-green accent.
+ACCENT = "#78ff28"
+BRIGHT = "#aaff61"
 INK = "#000000"
 SURFACE = "#080808"
 CONTROL = "#111111"

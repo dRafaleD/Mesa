@@ -33,8 +33,8 @@ side-effectful probing.
 
 ## CLI and GUI
 
-The terminal, desktop and banner use the same black-and-lime palette as the
-[portfolio](https://drafaled.github.io/).
+The terminal, desktop and banner use the black surfaces of the
+[portfolio](https://drafaled.github.io/) with brighter neon-green accents.
 
 ### Terminal home
 
