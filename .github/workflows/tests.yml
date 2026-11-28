@@ -86,12 +86,12 @@ jobs:
         run: pip-audit -r requirements.txt
 
       - name: CycloneDX SBOM üret
-        run: pip-audit -r requirements.txt --format cyclonedx-json -o trackher-sbom.cdx.json || true
+        run: pip-audit -r requirements.txt --format cyclonedx-json -o mesa-sbom.cdx.json || true
 
       - name: SBOM artefact yükle
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: trackher-sbom
-          path: trackher-sbom.cdx.json
+          name: mesa-sbom
+          path: mesa-sbom.cdx.json
           if-no-files-found: ignore
