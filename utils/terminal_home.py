@@ -8,10 +8,11 @@ from rich import box
 from rich.console import Group
 from rich.live import Live
 from rich.panel import Panel
+from rich.styled import Styled
 from rich.table import Table
 from rich.text import Text
 
-from utils.branding import ACCENT, BORDER, BRIGHT, COMPACT_MASK, FOREGROUND, MASK, MUTED
+from utils.branding import ACCENT, BORDER, BRIGHT, COMPACT_MASK, FOREGROUND, INK, MASK, MUTED
 
 
 WORDMARK = (
@@ -109,7 +110,7 @@ def compose_home(console, version, username_count, email_count):
                     box=box.ROUNDED, padding=(0, 1), width=width)
     footer = Text('mesa --help  ·  mesa --gui  ·  --no-animation\n', style=MUTED)
     footer.append('mesa@osint ~ $', style=f'bold {ACCENT}')
-    return Group(header, actions, footer)
+    return Styled(Group(header, actions, footer), f"on {INK}")
 
 
 def reveal_dots(character, progress, phase):
@@ -136,7 +137,7 @@ def play_boot(console, screen, *, frames=40, duration=2.15):
                 live.update(screen, refresh=True)
             else:
                 beam = int(position * (len(plain) + 5) / 0.85)
-                text = Text()
+                text = Text(style=f"on {INK}")
                 for row, line in enumerate(plain):
                     age = beam - row
                     if age < -1:
