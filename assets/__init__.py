@@ -1,1 +1,1 @@
-"""Trackher bundled assets package."""
+"""Mesa bundled assets package."""
