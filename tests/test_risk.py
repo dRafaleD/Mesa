@@ -30,6 +30,32 @@ class RiskScoreTests(unittest.TestCase):
         self.assertEqual(risk["level"], "LOW")
         self.assertEqual(risk["reasons"], [])
 
+    def test_repeated_accounts_and_breaches_count_once(self):
+        risk = compute_risk({"osint_email": {"results": {
+            "accounts": [
+                {"service": "GitHub", "status": "POSSIBLE"},
+                {"service": "GitHub", "status": "FOUND"},
+                {"service": " github ", "status": "found"},
+            ],
+            "breaches": [
+                {"status": "FOUND", "breaches": ["Sample"]},
+                {"status": "FOUND", "breaches": [" sample ", None]},
+            ],
+        }}})
+        self.assertEqual(risk["score"], 28)
+        self.assertEqual([r["evidence"] for r in risk["reasons"]], [["github"], ["Sample"]])
+
+    def test_uncertain_and_duplicate_username_rows_do_not_inflate_risk(self):
+        risk = compute_risk({"osint_username": {"target": "demo", "results": [
+            {"platform": "Sample", "status": "unknown", "found": True, "queried_username": "other"},
+            {"platform": "Sample", "status": "possible", "found": True, "queried_username": "other"},
+            {"platform": "Sample", "status": "found", "found": True, "reliability": "unreliable"},
+            {"platform": "sample", "status": "found", "found": True, "queried_username": "DEMO"},
+            {"platform": "sample", "status": "found", "found": True, "queried_username": "second"},
+        ]}})
+        self.assertEqual(risk["score"], 8)
+        self.assertEqual(len(risk["reasons"]), 1)
+
     def test_possible_counts_less_than_verified(self):
         verified = compute_risk(
             {

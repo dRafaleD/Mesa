@@ -64,11 +64,16 @@ def _score_email(email_data: dict[str, Any]) -> list[dict[str, Any]]:
     breaches = results.get("breaches", []) if isinstance(results, dict) else []
     reasons: list[dict[str, Any]] = []
 
-    verified_accounts = [
-        item.get("service", "Unknown")
-        for item in accounts
-        if item.get("status") == "FOUND"
-    ]
+    account_matches: dict[str, tuple[str, str]] = {}
+    for item in accounts:
+        status = str(item.get("status", "")).upper()
+        if status not in ("FOUND", "POSSIBLE"):
+            continue
+        name = str(item.get("service") or "Unknown").strip() or "Unknown"
+        key = name.casefold()
+        if key not in account_matches or status == "FOUND":
+            account_matches[key] = (name, status)
+    verified_accounts = [name for name, status in account_matches.values() if status == "FOUND"]
     if verified_accounts:
         points = min(
             len(verified_accounts) * WEIGHTS["email_verified_account"],
@@ -84,11 +89,7 @@ def _score_email(email_data: dict[str, Any]) -> list[dict[str, Any]]:
             )
         )
 
-    possible_accounts = [
-        item.get("service", "Unknown")
-        for item in accounts
-        if item.get("status") == "POSSIBLE"
-    ]
+    possible_accounts = [name for name, status in account_matches.values() if status == "POSSIBLE"]
     if possible_accounts:
         points = min(
             len(possible_accounts) * WEIGHTS["email_possible_account"],
@@ -104,13 +105,18 @@ def _score_email(email_data: dict[str, Any]) -> list[dict[str, Any]]:
             )
         )
 
-    breach_names: list[str] = []
+    unique_breaches: dict[str, str] = {}
     for item in breaches:
-        if item.get("status") != "FOUND":
+        if str(item.get("status", "")).upper() != "FOUND":
             continue
         names = item.get("breaches", [])
         if isinstance(names, list):
-            breach_names.extend(str(name) for name in names if str(name).strip())
+            for name in names:
+                if isinstance(name, str) and name.strip():
+                    cleaned = name.strip()
+                    unique_breaches.setdefault(cleaned.casefold(), cleaned)
+
+    breach_names = list(unique_breaches.values())
 
     if breach_names:
         points = min(
@@ -134,11 +140,18 @@ def _score_username(username_data: dict[str, Any]) -> list[dict[str, Any]]:
     results = username_data.get("results", [])
     reasons: list[dict[str, Any]] = []
 
-    verified_profiles = [
-        item.get("platform", "Unknown")
-        for item in results
-        if item.get("found") and item.get("reliability") != "unreliable"
-    ]
+    profiles: dict[tuple[str, str], tuple[str, bool]] = {}
+    for item in results:
+        status = str(item.get("status", "")).casefold()
+        if not item.get("found") or status not in ("", "found"):
+            continue
+        platform = str(item.get("platform") or "Unknown").strip() or "Unknown"
+        handle = str(item.get("queried_username") or username_data.get("target") or "")
+        key = (platform.casefold(), handle.strip().casefold())
+        verified = item.get("reliability") != "unreliable"
+        if key not in profiles or verified:
+            profiles[key] = (platform, verified)
+    verified_profiles = [platform for platform, verified in profiles.values() if verified]
     if verified_profiles:
         points = min(
             len(verified_profiles) * WEIGHTS["username_verified_profile"],
@@ -154,11 +167,7 @@ def _score_username(username_data: dict[str, Any]) -> list[dict[str, Any]]:
             )
         )
 
-    heuristic_profiles = [
-        item.get("platform", "Unknown")
-        for item in results
-        if item.get("found") and item.get("reliability") == "unreliable"
-    ]
+    heuristic_profiles = [platform for platform, verified in profiles.values() if not verified]
     if heuristic_profiles:
         points = min(
             len(heuristic_profiles) * WEIGHTS["username_unreliable_profile"],
