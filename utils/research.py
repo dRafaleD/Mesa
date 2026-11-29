@@ -74,7 +74,15 @@ def load_case(path):
         raw = stream.read(MAX_CASE_BYTES + 1)
     if len(raw) > MAX_CASE_BYTES:
         raise ValueError('Araştırma dosyası 20 MB sınırını aşıyor')
-    return validate_case(json.loads(raw.decode('utf-8')))
+    try:
+        data = json.loads(raw.decode('utf-8-sig'))
+    except UnicodeDecodeError as exc:
+        raise ValueError('Araştırma dosyası UTF-8 olarak okunamadı.') from exc
+    except json.JSONDecodeError as exc:
+        raise ValueError(f'Geçersiz JSON · satır {exc.lineno}, sütun {exc.colno}.') from exc
+    except RecursionError as exc:
+        raise ValueError('Araştırma dosyasındaki iç içe alanlar fazla derin.') from exc
+    return validate_case(data)
 
 
 def save_case(path, data):

@@ -87,6 +87,26 @@ class CaseTests(unittest.TestCase):
         self.assertEqual(app._case_path, 'original.mesa.json')
         load.assert_not_called()
 
+    def test_load_case_accepts_a_utf8_bom(self):
+        case = new_case('Çalışma')
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / 'case.mesa.json'
+            path.write_text(json.dumps(case, ensure_ascii=False), encoding='utf-8-sig')
+            self.assertEqual(load_case(path), case)
+
+    def test_load_case_reports_invalid_encoding_json_and_nesting(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / 'bad.mesa.json'
+            for data, error in (
+                (bytes([255]), 'UTF-8'),
+                (b'{\"title\":', 'JSON.*1'),
+                (b'[' * 2000 + b']' * 2000, 'fazla derin'),
+            ):
+                with self.subTest(error=error):
+                    path.write_bytes(data)
+                    with self.assertRaisesRegex(ValueError, error):
+                        load_case(path)
+
     def test_failed_atomic_replace_keeps_old_case(self):
         with tempfile.TemporaryDirectory() as tmp:
             path = Path(tmp) / 'case.json'
