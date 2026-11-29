@@ -5,7 +5,13 @@ from pathlib import Path
 from unittest.mock import patch
 
 from utils.atomic_write import write_atomic
-from utils.history import build_scan_diff, clear_scan_history, normalize_scan_snapshot, save_and_diff_scan
+from utils.history import (
+    _history_lock,
+    build_scan_diff,
+    clear_scan_history,
+    normalize_scan_snapshot,
+    save_and_diff_scan,
+)
 from utils.reporter import export_to_html, export_to_json
 
 
@@ -321,6 +327,25 @@ class HistoryTests(unittest.TestCase):
 
         self.assertTrue(result["cleared"])
         self.assertEqual(result["removed_files"], 1)
+
+    def test_busy_history_rejects_writes_and_clear_until_lock_is_released(self):
+        with tempfile.TemporaryDirectory() as temp_dir:
+            history_dir = Path(temp_dir)
+            first = save_and_diff_scan(email_payload(risk_score=14), history_dir=history_dir)
+            snapshot_path = Path(first["snapshot_path"])
+            original = snapshot_path.read_bytes()
+
+            with _history_lock(history_dir):
+                failed = save_and_diff_scan(email_payload(risk_score=30), history_dir=history_dir)
+                clear = clear_scan_history(history_dir)
+                self.assertEqual(failed["status"], "storage_error")
+                self.assertFalse(clear["cleared"])
+                self.assertEqual(snapshot_path.read_bytes(), original)
+
+            retry = save_and_diff_scan(email_payload(risk_score=30), history_dir=history_dir)
+            self.assertEqual(retry["previous"]["risk"]["score"], 14)
+            self.assertTrue(clear_scan_history(history_dir)["cleared"])
+            self.assertFalse(snapshot_path.exists())
 
     def test_corrupted_history_data_is_reset_safely(self):
         with tempfile.TemporaryDirectory() as temp_dir:

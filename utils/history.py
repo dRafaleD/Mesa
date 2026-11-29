@@ -5,7 +5,9 @@ from __future__ import annotations
 import hashlib
 import json
 import logging
+import os
 import shutil
+from contextlib import contextmanager
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
@@ -41,24 +43,47 @@ def _snapshot_file(scope_id: str, history_dir: Path | None = None) -> Path:
     return root / "snapshots" / f"{scope_id}.jsonl"
 
 
+@contextmanager
+def _history_lock(root: Path):
+    """Serialize read/modify/write and clear operations across Mesa processes."""
+    root.mkdir(parents=True, exist_ok=True)
+    # Keep the lock outside snapshots so clearing history cannot replace it.
+    with (root / ".history.lock").open("a+b") as lock:
+        if os.name == "nt":
+            import msvcrt
+
+            lock.seek(0)
+            msvcrt.locking(lock.fileno(), msvcrt.LK_NBLCK, 1)
+        else:
+            import fcntl
+
+            fcntl.flock(lock.fileno(), fcntl.LOCK_EX | fcntl.LOCK_NB)
+        yield  # Closing this handle also releases the operating-system lock.
+
+
 def clear_scan_history(history_dir: Path | None = None) -> dict[str, Any]:
     root = history_dir or get_history_dir()
     snapshots_dir = root / "snapshots"
-    if not snapshots_dir.exists():
-        return {"cleared": True, "removed_files": 0, "path": str(root)}
-
     removed = 0
-    for entry in snapshots_dir.iterdir():
-        try:
-            if entry.is_file():
-                entry.unlink()
-                removed += 1
-            elif entry.is_dir():
-                shutil.rmtree(entry)
-                removed += 1
-        except OSError as exc:
-            safe_log(LOGGER, logging.WARNING, "Failed to clear history entry at %s: %s", entry, exc)
-    return {"cleared": True, "removed_files": removed, "path": str(root)}
+    failed = 0
+    try:
+        with _history_lock(root):
+            if snapshots_dir.exists():
+                for entry in snapshots_dir.iterdir():
+                    try:
+                        if entry.is_file() or entry.is_symlink():
+                            entry.unlink()
+                            removed += 1
+                        elif entry.is_dir():
+                            shutil.rmtree(entry)
+                            removed += 1
+                    except OSError as exc:
+                        failed += 1
+                        safe_log(LOGGER, logging.WARNING, "Failed to clear history entry at %s: %s", entry, exc)
+    except OSError as exc:
+        safe_log(LOGGER, logging.WARNING, "Failed to access history while clearing %s: %s", root, exc)
+        return {"cleared": False, "removed_files": removed, "path": str(root)}
+    return {"cleared": failed == 0, "removed_files": removed, "path": str(root)}
 
 
 FINDING_STRENGTH = {"UNRELIABLE": 1, "POSSIBLE": 2, "FOUND": 3}
@@ -232,7 +257,7 @@ def _append_snapshot(
 ) -> None:
     snapshot_path.parent.mkdir(parents=True, exist_ok=True)
     records = [*previous_snapshots, snapshot]
-    payload = "".join(json.dumps(record, ensure_ascii=False, sort_keys=True) + "\n" for record in records)
+    payload = "".join(json.dumps(record, sort_keys=True) + "\n" for record in records)
     if replace_corrupted:
         archive = snapshot_path.with_suffix(f".corrupt-{uuid4().hex}.jsonl")
         write_atomic(archive, snapshot_path.read_bytes())
@@ -378,20 +403,22 @@ def save_and_diff_scan(
         }
 
     snapshot = normalize_scan_snapshot(data)
-    snapshot_path = _snapshot_file(snapshot["scope_id"], history_dir)
+    root = history_dir or get_history_dir()
+    snapshot_path = _snapshot_file(snapshot["scope_id"], root)
     try:
-        previous_snapshots, corrupted = _read_snapshots(snapshot_path)
-        previous_snapshot = previous_snapshots[-1] if previous_snapshots else None
-        diff = build_scan_diff(previous_snapshot, snapshot)
-        if corrupted:
-            diff["status"] = "recovered" if previous_snapshot else "corrupted"
-            diff["history_warning"] = (
-                "Damaged history records were skipped and the original file was archived."
-            )
-            if previous_snapshot is None:
-                diff["message"] = diff["history_warning"] + " No usable previous scan was found."
+        with _history_lock(root):
+            previous_snapshots, corrupted = _read_snapshots(snapshot_path)
+            previous_snapshot = previous_snapshots[-1] if previous_snapshots else None
+            diff = build_scan_diff(previous_snapshot, snapshot)
+            if corrupted:
+                diff["status"] = "recovered" if previous_snapshot else "corrupted"
+                diff["history_warning"] = (
+                    "Damaged history records were skipped and the original file was archived."
+                )
+                if previous_snapshot is None:
+                    diff["message"] = diff["history_warning"] + " No usable previous scan was found."
 
-        _append_snapshot(snapshot_path, snapshot, previous_snapshots, replace_corrupted=corrupted)
+            _append_snapshot(snapshot_path, snapshot, previous_snapshots, replace_corrupted=corrupted)
     except OSError as exc:
         safe_log(LOGGER, logging.WARNING, "Failed to access local scan history at %s: %s", snapshot_path, exc)
         return {
