@@ -4,7 +4,7 @@ import unittest
 from pathlib import Path
 from unittest.mock import patch
 
-from utils.history import clear_scan_history, save_and_diff_scan
+from utils.history import build_scan_diff, clear_scan_history, normalize_scan_snapshot, save_and_diff_scan
 from utils.reporter import export_to_html, export_to_json
 
 
@@ -100,6 +100,32 @@ class HistoryTests(unittest.TestCase):
         self.assertTrue(result["available"])
         self.assertEqual(len(result["new_findings"]), 1)
         self.assertEqual(result["new_findings"][0]["label"], "GitHub")
+
+    def test_upgrade_is_one_change_even_with_legacy_keys_and_duplicate_rows(self):
+        previous = {
+            "findings": [
+                {"key": "email_account|POSSIBLE|GitHub", "category": "email_account",
+                 "label": "GitHub", "status": "POSSIBLE"},
+            ],
+        }
+        current = normalize_scan_snapshot(email_payload(accounts=[
+            {"service": " github ", "status": "FOUND"},
+            {"service": "GITHUB", "status": "POSSIBLE"},
+        ]))
+
+        result = build_scan_diff(previous, current)
+
+        self.assertEqual(result["new_findings"], [])
+        self.assertEqual(result["resolved_findings"], [])
+        self.assertEqual([(r["previous_status"], r["status"]) for r in result["changed_findings"]],
+                         [("POSSIBLE", "FOUND")])
+
+    def test_stale_username_flag_does_not_create_a_finding(self):
+        snapshot = normalize_scan_snapshot(username_payload(results=[
+            {"platform": "GitHub", "status": "unknown", "found": True},
+            {"platform": "Reddit", "found": True},
+        ]))
+        self.assertEqual([r["label"] for r in snapshot["findings"]], ["Reddit"])
 
     def test_resolved_finding_is_detected(self):
         with tempfile.TemporaryDirectory() as temp_dir:

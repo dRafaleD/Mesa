@@ -59,8 +59,20 @@ def clear_scan_history(history_dir: Path | None = None) -> dict[str, Any]:
     return {"cleared": True, "removed_files": removed, "path": str(root)}
 
 
-def _finding_key(category: str, status: str, label: str) -> str:
-    return f"{category}|{status}|{label}"
+FINDING_STRENGTH = {"UNRELIABLE": 1, "POSSIBLE": 2, "FOUND": 3}
+
+
+def _finding_key(category: str, label: str) -> str:
+    return f"{category}|{label.strip().casefold()}"
+
+
+def _record_finding(records, category, label, status):
+    if not isinstance(label, str) or not label.strip():
+        return
+    key = _finding_key(category, label)
+    old = records.get(key)
+    if old is None or FINDING_STRENGTH[status] > FINDING_STRENGTH[old["status"]]:
+        records[key] = {"key": key, "label": label.strip(), "category": category, "status": status}
 
 
 def _normalize_findings(data: dict[str, Any]) -> tuple[list[dict[str, str]], list[dict[str, str]]]:
@@ -75,51 +87,27 @@ def _normalize_findings(data: dict[str, Any]) -> tuple[list[dict[str, str]], lis
             if not isinstance(item, dict):
                 continue
             status = str(item.get("status", "")).upper()
-            if status not in {"FOUND", "POSSIBLE"}:
-                continue
-            label = str(item.get("service", "")).strip()
-            if not label:
-                continue
-            key = _finding_key("email_account", status, label)
-            findings[key] = {
-                "key": key,
-                "label": label,
-                "category": "email_account",
-                "status": status,
-            }
+            if status in {"FOUND", "POSSIBLE"}:
+                _record_finding(findings, "email_account", item.get("service"), status)
 
         breach_items = results.get("breaches", []) if isinstance(results, dict) else []
         for item in breach_items:
             if not isinstance(item, dict) or str(item.get("status", "")).upper() != "FOUND":
                 continue
-            for breach_name in item.get("breaches", []):
-                label = str(breach_name).strip()
-                if not label:
-                    continue
-                key = _finding_key("breach", "FOUND", label)
-                breaches[key] = {
-                    "key": key,
-                    "label": label,
-                    "category": "breach",
-                    "status": "FOUND",
-                }
+            names = item.get("breaches")
+            if isinstance(names, list):
+                for name in names:
+                    _record_finding(breaches, "breach", name, "FOUND")
 
     username_data = data.get("osint_username")
     if isinstance(username_data, dict):
         for item in username_data.get("results", []):
             if not isinstance(item, dict) or not item.get("found"):
                 continue
-            label = str(item.get("platform", "")).strip()
-            if not label:
+            if str(item.get("status", "")).upper() not in {"", "FOUND"}:
                 continue
             status = "UNRELIABLE" if item.get("reliability") == "unreliable" else "FOUND"
-            key = _finding_key("username_profile", status, label)
-            findings[key] = {
-                "key": key,
-                "label": label,
-                "category": "username_profile",
-                "status": status,
-            }
+            _record_finding(findings, "username_profile", item.get("platform"), status)
 
     return (
         sorted(findings.values(), key=lambda item: item["key"]),
@@ -195,17 +183,33 @@ def _append_snapshot(snapshot_path: Path, snapshot: dict[str, Any], *, replace_c
         file_obj.write("\n")
 
 
-def _diff_entries(
-    previous_items: list[dict[str, str]],
-    current_items: list[dict[str, str]],
-) -> tuple[list[dict[str, str]], list[dict[str, str]], list[dict[str, str]]]:
-    previous_map = {item["key"]: item for item in previous_items}
-    current_map = {item["key"]: item for item in current_items}
+def _index_findings(items: list[dict[str, str]]) -> dict[str, dict[str, str]]:
+    indexed = {}
+    for item in items:
+        if not isinstance(item, dict):
+            continue
+        status = str(item.get("status", "")).upper()
+        category = item.get("category")
+        if isinstance(category, str) and status in FINDING_STRENGTH:
+            _record_finding(indexed, category, item.get("label"), status)
+    return indexed
+
+
+def _diff_entries(previous_items, current_items):
+    previous_map = _index_findings(previous_items)
+    current_map = _index_findings(current_items)
 
     new_items = [current_map[key] for key in sorted(current_map.keys() - previous_map.keys())]
     resolved_items = [previous_map[key] for key in sorted(previous_map.keys() - current_map.keys())]
-    unchanged_items = [current_map[key] for key in sorted(current_map.keys() & previous_map.keys())]
-    return new_items, resolved_items, unchanged_items
+    unchanged_items, changed_items = [], []
+    for key in sorted(current_map.keys() & previous_map.keys()):
+        current = current_map[key]
+        previous_status = previous_map[key]["status"]
+        if previous_status == current["status"]:
+            unchanged_items.append(current)
+        else:
+            changed_items.append({**current, "previous_status": previous_status})
+    return new_items, resolved_items, unchanged_items, changed_items
 
 
 def build_scan_diff(
@@ -219,11 +223,11 @@ def build_scan_diff(
             "message": "No previous matching scan in local history.",
         }
 
-    new_findings, resolved_findings, unchanged_findings = _diff_entries(
+    new_findings, resolved_findings, unchanged_findings, changed_findings = _diff_entries(
         list(previous_snapshot.get("findings", [])),
         list(current_snapshot.get("findings", [])),
     )
-    new_breaches, removed_breaches, unchanged_breaches = _diff_entries(
+    new_breaches, removed_breaches, unchanged_breaches, _ = _diff_entries(
         list(previous_snapshot.get("breaches", [])),
         list(current_snapshot.get("breaches", [])),
     )
@@ -264,6 +268,7 @@ def build_scan_diff(
         "new_findings": new_findings,
         "resolved_findings": resolved_findings,
         "unchanged_findings": unchanged_findings,
+        "changed_findings": changed_findings,
         "new_breaches": new_breaches,
         "removed_breaches": removed_breaches,
         "unchanged_breaches": unchanged_breaches,
