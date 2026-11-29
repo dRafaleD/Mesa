@@ -28,7 +28,7 @@ class TerminalDisplayTests(unittest.TestCase):
         output = self.capture(display.show_banner)
 
         self.assertIn("MESA", output)
-        self.assertIn("Digital Footprint & Privacy Toolkit", output)
+        self.assertIn("Digital Footprint OSINT", output)
         self.assertNotIn("Digital Ayak Izi", output)
 
     def test_home_screen_displays_dynamic_version_and_catalog_counts(self):

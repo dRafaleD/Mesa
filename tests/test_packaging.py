@@ -16,10 +16,10 @@ class PackagingConfigTests(unittest.TestCase):
         self.assertIn('mesa = "main:main"', text)
         self.assertIn('version = { attr = "utils.__version__" }', text)
         self.assertIn(
-            'packages = ["assets", "footprint", "osint", "utils", "gui", "gui.tabs", "gui.widgets"]',
+            'packages = ["assets", "osint", "utils", "gui", "gui.tabs", "gui.widgets"]',
             text,
         )
-        self.assertIn('py-modules = ["main", "setup_context_menu"]', text)
+        self.assertIn('py-modules = ["main"]', text)
         self.assertIn(
             'assets = ["mesa-logo.png", "mesa-banner.png", "mesa-theme.json"]',
             text,

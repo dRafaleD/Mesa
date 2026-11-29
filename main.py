@@ -2,15 +2,13 @@
 """
 Mesa command-line interface.
 
-The tool combines local cleanup helpers with cautious username and email OSINT
-checks, breach lookups, and search-link generation.
+Research public sources and review evidence behind OSINT findings.
 """
 
 from __future__ import annotations
 
 import argparse
 import logging
-import platform
 import sys
 from typing import Any
 
@@ -20,7 +18,6 @@ from utils.display import (
     console,
     print_correlation_summary,
     print_email_results,
-    print_dry_run_table,
     print_platform_health_summary,
     print_error,
     print_info,
@@ -51,22 +48,13 @@ from utils.platform_health import run_platform_health_check
 from utils.runtime import validate_runtime
 
 
-def positive_int(value: str) -> int:
-    """Validate a positive integer for argparse."""
-    parsed = int(value)
-    if parsed < 1:
-        raise argparse.ArgumentTypeError("value must be at least 1")
-    return parsed
-
-
 def build_parser() -> argparse.ArgumentParser:
     """Create the CLI argument parser."""
     parser = argparse.ArgumentParser(
         prog="mesa",
         description=(
             "Mesa\n"
-            "    Digital footprint and privacy toolkit for Windows, macOS, and Linux.\n"
-            "    Provides cleanup, secure deletion, and cautious username/email OSINT."
+            "    Public-source OSINT and exposure reporting for Windows, macOS, and Linux."
         ),
         formatter_class=argparse.RawDescriptionHelpFormatter,
         epilog=(
@@ -77,9 +65,6 @@ def build_parser() -> argparse.ArgumentParser:
             "  %(prog)s --profile standard --email user@example.com\n"
             "  %(prog)s --profile deep --username username\n"
             "  %(prog)s --username username --search-dork\n"
-            "  %(prog)s --clean-all --dry-run\n"
-            "  %(prog)s --clean-shell --clean-browser --yes\n"
-            "  %(prog)s --shred ~/private_document.pdf --yes\n"
             "\n"
             "Profiles:\n"
             "  quick        Verified sources; up to 6 concurrent requests; 0.5s/site baseline.\n"
@@ -149,50 +134,6 @@ def build_parser() -> argparse.ArgumentParser:
         help="Also run safe live probes during the platform health check",
     )
 
-    clean_group = parser.add_argument_group(
-        "Cleanup Modules",
-        "Clean digital footprint artifacts by category or as a complete set.",
-    )
-    clean_group.add_argument(
-        "--clean-shell",
-        action="store_true",
-        help="Clean terminal and shell history",
-    )
-    clean_group.add_argument(
-        "--clean-browser",
-        action="store_true",
-        help="Clean browser cache and history",
-    )
-    clean_group.add_argument(
-        "--clean-system",
-        action="store_true",
-        help="Clean system artifacts",
-    )
-    clean_group.add_argument(
-        "--clean-all",
-        action="store_true",
-        help="Run all cleanup modules",
-    )
-
-    shred_group = parser.add_argument_group(
-        "Secure Deletion",
-        "Attempt overwrite-based deletion; this cannot guarantee removal on SSD/COW filesystems.",
-    )
-    shred_group.add_argument(
-        "--shred",
-        "-s",
-        type=str,
-        metavar="PATH",
-        help="File or directory path to securely delete",
-    )
-    shred_group.add_argument(
-        "--shred-passes",
-        type=positive_int,
-        default=3,
-        metavar="N",
-        help="Number of overwrite passes (default: 3)",
-    )
-
     general_group = parser.add_argument_group("General Options")
     general_group.add_argument('--menu', action='store_true', help='Open the interactive terminal menu (TTY only)')
     general_group.add_argument('--no-animation', action='store_true', help='Disable the cosmetic terminal boot')
@@ -207,13 +148,13 @@ def build_parser() -> argparse.ArgumentParser:
         "--dry-run",
         "-d",
         action="store_true",
-        help="Report what would be deleted without making changes",
+        help="Preview --clear-history without deleting stored scans",
     )
     general_group.add_argument(
         "--yes",
         "-y",
         action="store_true",
-        help="Skip interactive confirmation",
+        help="Confirm deletion of local Mesa scan history",
     )
     general_group.add_argument(
         "--report",
@@ -222,24 +163,6 @@ def build_parser() -> argparse.ArgumentParser:
         metavar="FORMAT",
         choices=["html", "json"],
         help="Write results as HTML or JSON",
-    )
-    general_group.add_argument(
-        "--exclude",
-        "-x",
-        type=str,
-        metavar="CONFIG.JSON",
-        help="Exclude paths listed in the specified JSON file from cleanup",
-    )
-    general_group.add_argument(
-        "--schedule",
-        type=str,
-        choices=["daily", "weekly"],
-        help="Create a daily or weekly scheduled task",
-    )
-    general_group.add_argument(
-        "--setup-context",
-        action="store_true",
-        help="Add a 'Secure Delete' context-menu entry on Windows/Linux",
     )
     general_group.add_argument(
         "--gui",
@@ -266,12 +189,8 @@ def build_parser() -> argparse.ArgumentParser:
 
 
 def confirm_destructive_action(args: argparse.Namespace) -> bool:
-    """Ask for confirmation before destructive operations."""
-    cleaning = any((args.clean_shell, args.clean_browser, args.clean_system, args.clean_all))
-    destructive = not args.dry_run and bool(
-        cleaning or args.shred or args.schedule or args.clear_history
-    )
-    if not destructive or args.yes:
+    """Ask for confirmation before clearing Mesa scan history."""
+    if not args.clear_history or args.dry_run or args.yes:
         return True
 
     if not sys.stdin.isatty():
@@ -279,7 +198,7 @@ def confirm_destructive_action(args: argparse.Namespace) -> bool:
         return False
 
     try:
-        answer = input("Permanent deletion or scheduling will be performed. Continue? [y/N]: ")
+        answer = input("Clear locally stored Mesa scan history? [y/N]: ")
     except (EOFError, KeyboardInterrupt):
         console.print()
         return False
@@ -367,84 +286,6 @@ def handle_dork(target: str) -> dict:
     return {"target": target, "dorks": dorks}
 
 
-def handle_cleaning(args: argparse.Namespace) -> dict:
-    """Run selected cleanup modules."""
-    all_items: list[dict] = []
-
-    clean_shell = args.clean_shell or args.clean_all
-    clean_browser = args.clean_browser or args.clean_all
-    clean_system = args.clean_system or args.clean_all
-
-    if clean_shell:
-        print_section("Shell History Cleanup")
-        from footprint.shell import clean_shell_history
-
-        all_items.extend(clean_shell_history(dry_run=args.dry_run))
-
-    if clean_browser:
-        print_section("Browser Cache Cleanup")
-        from footprint.browser import clean_browser_data
-
-        all_items.extend(clean_browser_data(dry_run=args.dry_run))
-
-    if clean_system:
-        print_section("System Artifact Cleanup")
-        from footprint.system import clean_system_traces
-
-        all_items.extend(clean_system_traces(dry_run=args.dry_run))
-
-    total = sum(item.get("size", 0) for item in all_items)
-
-    if args.dry_run and all_items:
-        console.print()
-        print_dry_run_table(all_items)
-    elif args.dry_run and not all_items:
-        print_info("No artifacts found to clean. The system already appears clean.")
-    elif all_items:
-        from utils.helpers import format_size
-
-        console.print()
-        print_success(
-            f"Cleanup complete. Processed [bold]{len(all_items)}[/bold] items and reclaimed "
-            f"[bold]{format_size(total)}[/bold]."
-        )
-    else:
-        print_info("No artifacts found to clean. The system already appears clean.")
-
-    return {
-        "items": all_items,
-        "total_size_bytes": total,
-        "is_dry_run": args.dry_run,
-    }
-
-
-def handle_shred(args: argparse.Namespace) -> None:
-    """Run secure deletion."""
-    print_section("Secure Deletion")
-
-    from utils.helpers import expand_path
-
-    target = expand_path(args.shred, resolve_symlinks=False)
-
-    if not target.exists():
-        print_error(f"File or directory not found: {target}")
-        sys.exit(1)
-
-    from footprint.shredder import shred_directory, shred_file
-
-    if target.is_file():
-        shred_file(str(target), passes=args.shred_passes, dry_run=args.dry_run)
-    elif target.is_dir():
-        shred_directory(
-            str(target),
-            passes=args.shred_passes,
-            dry_run=args.dry_run,
-            collect_results=False,
-        )
-    else:
-        print_error(f"Unsupported file type: {target}")
-
-
 def launch_gui(logger: logging.Logger, parser: argparse.ArgumentParser) -> None:
     """Launch the existing GUI as an explicit mode."""
     try:
@@ -515,13 +356,6 @@ def main(argv=None) -> None:
             args.search_dork,
             args.health_check,
             args.health_check_live,
-            args.clean_shell,
-            args.clean_browser,
-            args.clean_system,
-            args.clean_all,
-            args.shred,
-            args.schedule,
-            args.setup_context,
             args.clear_history,
         ]
     )
@@ -530,7 +364,7 @@ def main(argv=None) -> None:
         if not args.no_banner and args.report != 'json':
             show_banner()
         parser.print_help()
-        print_error("Specify an operation, for example --email, --username, or --clean-all.")
+        print_error("Specify an operation, for example --email, --username, or --domain.")
         sys.exit(2)
 
     scan_profile = normalize_scan_profile(args.profile)
@@ -547,27 +381,13 @@ def main(argv=None) -> None:
             f"{profile_description(scan_profile)}"
         )
 
-    if args.dry_run:
-        print_warning("Dry-run mode is active. No files will be deleted.\n")
-
-    if args.exclude:
-        from utils.helpers import load_exclusions
-
-        try:
-            exclusion_count = load_exclusions(args.exclude)
-        except (OSError, ValueError) as exc:
-            print_error(f"Exclusion list could not be loaded: {exc}")
-            sys.exit(2)
-
-        print_info(
-            f"Exclusion list loaded: {args.exclude} "
-            f"({exclusion_count} protected paths)\n"
-        )
-
     if not confirm_destructive_action(args):
         sys.exit(2)
 
     if args.clear_history:
+        if args.dry_run:
+            print_info("Preview: Mesa would clear locally stored scan history.")
+            return
         cleared = clear_scan_history()
         print_section("Scan History")
         removed = cleared["removed_files"]
@@ -575,7 +395,7 @@ def main(argv=None) -> None:
             print_success(f"Local scan history cleared. Removed {removed} stored entries.")
         else:
             print_error(f"Could not fully clear local scan history. Removed {removed} stored entries.")
-        if not any([args.email, args.username, args.domain, has_intelligence, args.validate_sites, args.search_dork, args.clean_shell, args.clean_browser, args.clean_system, args.clean_all, args.shred, args.schedule, args.setup_context]):
+        if not any([args.email, args.username, args.domain, has_intelligence, args.validate_sites, args.search_dork]):
             console.print()
             sys.exit(0 if cleared["cleared"] else 1)
 
@@ -637,13 +457,6 @@ def main(argv=None) -> None:
                 args.validate_sites,
                 args.health_check,
                 args.health_check_live,
-                args.clean_shell,
-                args.clean_browser,
-                args.clean_system,
-                args.clean_all,
-                args.shred,
-                args.schedule,
-                args.setup_context,
                 args.clear_history,
             ]
         )
@@ -669,29 +482,6 @@ def main(argv=None) -> None:
         else:
             print_warning("Specify --email or --username to generate search dorks.")
 
-    if any([args.clean_shell, args.clean_browser, args.clean_system, args.clean_all]):
-        report_data["cleaning"] = handle_cleaning(args)
-
-    if args.shred:
-        handle_shred(args)
-
-    if args.schedule:
-        from utils.scheduler import schedule_task
-
-        print_section("Otomasyon")
-        schedule_task(args.schedule, dry_run=args.dry_run)
-
-    if args.setup_context:
-        print_section("System Integration")
-        import setup_context_menu
-
-        if platform.system() == "Windows":
-            setup_context_menu.setup_windows_context_menu()
-        elif platform.system() == "Linux":
-            setup_context_menu.setup_linux_context_menu()
-        else:
-            print_error("Context-menu integration is not supported on macOS yet.")
-
     if any(key in report_data for key in ("osint_email", "osint_username")):
         report_data["risk"] = compute_risk(report_data)
         print_section("Risk Score")
@@ -710,7 +500,7 @@ def main(argv=None) -> None:
 
     if args.report and any(
         key in report_data
-        for key in ("osint_email", "osint_username", "osint_dork", "cleaning", "platform_health", 'domain_research', 'public_research')
+        for key in ("osint_email", "osint_username", "osint_dork", "platform_health", 'domain_research', 'public_research')
     ):
         from utils.reporter import generate_report
 

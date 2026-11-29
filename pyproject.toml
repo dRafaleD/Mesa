@@ -5,7 +5,7 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "mesa-privacy-toolkit"
 dynamic = ["version"]
-description = "Digital Footprint & Privacy Toolkit"
+description = "Open-source digital footprint OSINT"
 readme = "README.md"
 requires-python = ">=3.10"
 license = "MIT"
@@ -38,8 +38,8 @@ Issues = "https://github.com/dRafaleD/Mesa/issues"
 mesa = "main:main"
 
 [tool.setuptools]
-packages = ["assets", "footprint", "osint", "utils", "gui", "gui.tabs", "gui.widgets"]
-py-modules = ["main", "setup_context_menu"]
+packages = ["assets", "osint", "utils", "gui", "gui.tabs", "gui.widgets"]
+py-modules = ["main"]
 include-package-data = true
 
 [tool.setuptools.package-data]

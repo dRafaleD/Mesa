@@ -77,7 +77,7 @@ def show_banner() -> None:
     """Compact Mesa identity for explicit CLI commands; no boot animation."""
     title = Text('MESA', style=f'bold {ACCENT}')
     title.append(f'  v{__version__}\n', style='dim')
-    title.append('Digital Footprint & Privacy Toolkit', style=MUTED)
+    title.append('Digital Footprint OSINT', style=MUTED)
     console.print(Panel(title, border_style=BORDER, box=box.ROUNDED, expand=False))
 
 
@@ -337,44 +337,6 @@ def print_platform_health_summary(health: dict, show_details: bool = False) -> N
         )
         console.print(f"    {item.get('detail', '')}")
     console.print()
-
-
-def print_dry_run_table(items: list[dict]) -> None:
-    """Render dry-run cleanup results as a table."""
-    if not items:
-        print_info("No files found to clean.")
-        return
-
-    table = Table(
-        title="Dry-Run Cleanup Report",
-        box=box.ROUNDED,
-        title_style="bold magenta",
-        show_lines=False,
-        padding=(0, 1),
-    )
-    table.add_column("Status", style="yellow", width=8, justify="center")
-    table.add_column("Type", style="dim", width=18)
-    table.add_column("File / Directory", style="white", ratio=3)
-    table.add_column("Size", style="green", justify="right", width=12)
-
-    from .helpers import format_size
-
-    total_bytes = 0
-    for item in items:
-        size = item.get("size", 0)
-        total_bytes += size
-        table.add_row(
-            "DELETE",
-            item.get("type", "file"),
-            item.get("path", "-"),
-            format_size(size),
-        )
-
-    console.print(table)
-    console.print(
-        f"\n  [bold magenta]Total space to reclaim:[/bold magenta] "
-        f"[bold white]{format_size(total_bytes)}[/bold white]\n"
-    )
 
 
 def username_unknown_cause_label(cause: object) -> str:

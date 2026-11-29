@@ -7,7 +7,6 @@ import tkinter as tk
 
 from PIL import Image, ImageTk
 
-from gui.tabs.cleanup import CleanupTabMixin
 from gui.tabs.osint import OsintTabMixin
 from gui.tabs.reports import ReportsMixin
 from gui.tabs.research import ResearchTabMixin
@@ -40,7 +39,6 @@ class MesaApp(
     ResearchTabMixin,
     IntelligenceTabMixin,
     OsintTabMixin,
-    CleanupTabMixin,
 ):
     """Mesa's existing root window and shared GUI state."""
 
@@ -56,7 +54,7 @@ class MesaApp(
         self.profile_var = tk.StringVar(value=DEFAULT_SCAN_PROFILE)
         self.health_live_var = tk.IntVar(value=0)
 
-        self.title("Mesa - Digital Footprint & Privacy Toolkit")
+        self.title("Mesa - Digital Footprint OSINT")
         scaling = self._get_window_scaling()
         width = min(1180, int(self.winfo_screenwidth() / scaling) - 60)
         height = min(860, int(self.winfo_screenheight() / scaling) - 100)
@@ -153,12 +151,8 @@ class MesaApp(
         )
         self.tabview.grid(row=2, column=0, sticky="nsew", padx=18, pady=(0, 8))
         self.tabview.add("OSINT")
-        self.tabview.add("Cleaner")
-        self.tabview.add("Shredder")
         self.tabview.add("Araştırma")
         self.setup_osint_tab()
-        self.setup_cleaning_tab()
-        self.setup_shredder_tab()
         self.setup_research_tab()
 
     def _focus_osint(self, widget):
