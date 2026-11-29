@@ -86,6 +86,9 @@ class ReportsMixin:
             self.print_to_terminal(f"    Change: {change_label}")
             self.print_to_terminal(f"    New: {len(history.get('new_findings', []))}")
             self.print_to_terminal(f"    Resolved: {len(history.get('resolved_findings', []))}")
+            self.print_to_terminal(f"    Status changed: {len(history.get('changed_findings', []))}")
+            self.print_to_terminal(f"    Unverified findings: {len(history.get('unverified_findings', []))}")
+            self.print_to_terminal(f"    Unverified breaches: {len(history.get('unverified_breaches', []))}")
             self.print_to_terminal(f"    Unchanged: {len(history.get('unchanged_findings', []))}")
             if history.get("profile_mismatch"):
                 self.print_to_terminal(f"    {history.get('coverage_warning', '')}")

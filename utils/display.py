@@ -200,6 +200,8 @@ def print_scan_diff(diff: dict) -> None:
     console.print(f"  Change:        {change_label}")
     console.print(f"  New:           {len(diff.get('new_findings', []))}")
     console.print(f"  Resolved:      {len(diff.get('resolved_findings', []))}")
+    console.print(f"  Status Changed: {len(diff.get('changed_findings', []))}")
+    console.print(f"  Unverified:    {len(diff.get('unverified_findings', []))}")
     console.print(f"  Unchanged:     {len(diff.get('unchanged_findings', []))}")
 
     if diff.get("profile_mismatch"):
@@ -207,21 +209,31 @@ def print_scan_diff(diff: dict) -> None:
 
     new_breaches = diff.get("new_breaches", [])
     removed_breaches = diff.get("removed_breaches", [])
-    if new_breaches or removed_breaches:
+    unverified_breaches = diff.get("unverified_breaches", [])
+    if new_breaches or removed_breaches or unverified_breaches:
         console.print(f"  New Breaches:  {len(new_breaches)}")
         console.print(f"  Removed Breaches: {len(removed_breaches)}")
+        console.print(f"  Unverified Breaches: {len(unverified_breaches)}")
 
-    def _sample(items: list[dict], heading: str) -> None:
+    def _sample(items: list[dict], heading: str, *, show_status: bool = False) -> None:
         if not items:
             return
-        labels = ", ".join(str(item.get("label", "")) for item in items[:5])
+        labels = []
+        for item in items[:5]:
+            label = str(item.get("label", ""))
+            if show_status:
+                label += f" ({item['previous_status']} → {item['status']})"
+            labels.append(label)
         suffix = ", ..." if len(items) > 5 else ""
-        console.print(f"  {heading}: {labels}{suffix}")
+        console.print(f"  {heading}: {', '.join(labels)}{suffix}", markup=False)
 
     _sample(diff.get("new_findings", []), "New Findings")
     _sample(diff.get("resolved_findings", []), "Resolved Findings")
+    _sample(diff.get("changed_findings", []), "Status Changes", show_status=True)
+    _sample(diff.get("unverified_findings", []), "Unverified Findings")
     _sample(new_breaches, "New Breaches")
     _sample(removed_breaches, "Removed Breaches")
+    _sample(unverified_breaches, "Unverified Breaches")
     console.print()
 
 

@@ -220,10 +220,13 @@ def _render_scan_diff_section(diff: dict) -> str:
     def labels(items: list[dict], empty: str) -> str:
         if not items:
             return f'<tr><td colspan="2" style="color: var(--muted);">{empty}</td></tr>'
-        return "".join(
-            f"<tr><td>{_html(item.get('label', 'Unknown'))}</td><td>{_html(item.get('status', 'FOUND'))}</td></tr>"
-            for item in items
-        )
+        rows = []
+        for item in items:
+            status = item.get("current_status", item.get("status", "FOUND"))
+            if "previous_status" in item:
+                status = f"{item['previous_status']} → {status}"
+            rows.append(f"<tr><td>{_html(item.get('label', 'Unknown'))}</td><td>{_html(status)}</td></tr>")
+        return "".join(rows)
 
     return f"""
         <section class="section">
@@ -238,15 +241,24 @@ def _render_scan_diff_section(diff: dict) -> str:
             <p><strong>Unchanged:</strong> {len(diff.get('unchanged_findings', []))}</p>
             <p><strong>New Breaches:</strong> {len(diff.get('new_breaches', []))}</p>
             <p><strong>Removed Breaches:</strong> {len(diff.get('removed_breaches', []))}</p>
+            <p><strong>Status Changed:</strong> {len(diff.get('changed_findings', []))}</p>
+            <p><strong>Unverified Findings:</strong> {len(diff.get('unverified_findings', []))}</p>
+            <p><strong>Unverified Breaches:</strong> {len(diff.get('unverified_breaches', []))}</p>
             {coverage_warning}
             <h3>New Findings</h3>
             <table><tr><th>Label</th><th>Status</th></tr>{labels(diff.get('new_findings', []), "No new findings.")}</table>
             <h3>Resolved Findings</h3>
             <table><tr><th>Label</th><th>Status</th></tr>{labels(diff.get('resolved_findings', []), "No resolved findings.")}</table>
+            <h3>Status Changes</h3>
+            <table><tr><th>Label</th><th>Status</th></tr>{labels(diff.get('changed_findings', []), "No status changes.")}</table>
+            <h3>Unverified Findings</h3>
+            <table><tr><th>Label</th><th>Current check</th></tr>{labels(diff.get('unverified_findings', []), "No unverified findings.")}</table>
             <h3>New Breaches</h3>
             <table><tr><th>Label</th><th>Status</th></tr>{labels(diff.get('new_breaches', []), "No new breaches.")}</table>
             <h3>Removed Breaches</h3>
             <table><tr><th>Label</th><th>Status</th></tr>{labels(diff.get('removed_breaches', []), "No removed breaches.")}</table>
+            <h3>Unverified Breaches</h3>
+            <ul>{''.join(f"<li>{_html(item.get('label', 'Unknown'))}</li>" for item in diff.get('unverified_breaches', [])) or "<li>No unverified breaches.</li>"}</ul>
         </section>
     """
 

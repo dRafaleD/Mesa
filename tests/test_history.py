@@ -407,6 +407,9 @@ class HistoryReportTests(unittest.TestCase):
                 "risk_change": {"value": -19, "direction": "down"},
                 "new_findings": [{"label": "GitLab", "status": "FOUND"}],
                 "resolved_findings": [{"label": "GitHub", "status": "POSSIBLE"}],
+                "changed_findings": [{"label": "Example", "previous_status": "POSSIBLE", "status": "FOUND"}],
+                "unverified_findings": [{"label": "<Site>", "status": "FOUND", "current_status": "NOT_CHECKED"}],
+                "unverified_breaches": [{"label": "Example Breach"}],
                 "unchanged_findings": [{"label": "Gravatar", "status": "FOUND"}],
                 "new_breaches": [],
                 "removed_breaches": [],
@@ -427,6 +430,9 @@ class HistoryReportTests(unittest.TestCase):
         self.assertIn("Scan Diff", html_report)
         self.assertIn("Scan Profile", html_report)
         self.assertIn("Previous Risk:", html_report)
+        self.assertIn("POSSIBLE → FOUND", html_report)
+        self.assertIn("&lt;Site&gt;</td><td>NOT_CHECKED", html_report)
+        self.assertIn("<li>Example Breach</li>", html_report)
 
 
 if __name__ == "__main__":
