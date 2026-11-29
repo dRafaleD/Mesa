@@ -5,6 +5,7 @@ from unittest.mock import Mock, call, patch
 
 from gui import TERMINAL_MAX_LINES, TERMINAL_RETAIN_LINES, MesaApp
 from gui.widgets.common import MesaTabview
+from gui.workers import UI_BATCH_SIZE
 
 
 class GuiMemoryTests(unittest.TestCase):
@@ -98,6 +99,34 @@ class GuiMemoryTests(unittest.TestCase):
         callback.assert_called_once_with("value", enabled=True)
         self.assertEqual(app._ui_queue.unfinished_tasks, 0)
         self.assertEqual(app._queue_after_id, "after#2")
+
+    def test_failed_ui_callback_does_not_stop_later_updates(self):
+        app = self.make_app()
+        app.after = Mock(return_value="after#3")
+        app._append_terminal = Mock()
+        later = Mock()
+        app.post_ui(Mock(side_effect=RuntimeError("widget unavailable")))
+        app.post_ui(later)
+
+        app._drain_ui_queue()
+
+        later.assert_called_once()
+        app._append_terminal.assert_called_once_with("  [-] UI ERROR: widget unavailable")
+        self.assertEqual(app._ui_queue.unfinished_tasks, 0)
+        self.assertEqual(app._queue_after_id, "after#3")
+
+    def test_ui_drain_limits_work_before_yielding_to_tk(self):
+        app = self.make_app()
+        app.after = Mock(return_value="after#4")
+        callback = Mock()
+        for _ in range(UI_BATCH_SIZE + 1):
+            app.post_ui(callback)
+
+        app._drain_ui_queue()
+
+        self.assertEqual(callback.call_count, UI_BATCH_SIZE)
+        self.assertEqual(app._ui_queue.unfinished_tasks, 1)
+        self.assertEqual(app._queue_after_id, "after#4")
 
     def test_username_scan_reports_unknown_when_no_verified_match(self):
         app = self.make_app()
