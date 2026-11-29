@@ -92,16 +92,28 @@ def evidence_card(result, *, detector='', rules=None):
     metadata = result.get('public_metadata') or {}
     fields = [{'field': key, 'value': value, 'source': result.get('field_sources', {}).get(key, 'public_metadata')}
               for key, value in metadata.items() if key not in ('avatar_hash',)][:20]
-    identity_claim = 'candidate_only' if status.upper() == 'POSSIBLE' else ('profile_presence_only' if status.upper() == 'FOUND' else 'none')
-    if result.get('research_kind') and status.upper() == 'FOUND':
-        identity_claim = 'public_record_only'
-    if status.upper() == 'FOUND' and (result.get('section') == 'breach' or 'breach_details' in metadata):
-        identity_claim = 'breach_listing_only'
-    elif status.upper() == 'FOUND' and (result.get('domain') or detector in ('A', 'AAAA', 'MX', 'NS', 'RDAP', 'SPF', 'DMARC', 'DNSSEC', 'Certificate transparency', 'dns_mx')):
-        identity_claim = 'public_record_only'
-    return {'checked_at': response.get('checked_at') or result.get('checked_at') or utc_now(), 'source_url': response.get('source_url') or public_url(metadata.get('commit_url', '')) or public_url(metadata.get('record_url', '')) or public_url(result.get('source_url', '')) or public_url(result.get('url', '')),
-            'source_type': 'response' if response.get('source_url') else 'public_record_link',
-            'http_status': response.get('http_status'), 'status': status,
+    state = status.upper()
+    identity_claim = 'none'
+    if state == 'POSSIBLE' or (state == 'FOUND' and result.get('reliability') == 'unreliable'):
+        identity_claim = 'candidate_only'
+    elif state == 'FOUND':
+        if result.get('section') == 'breach' or 'breach_details' in metadata:
+            identity_claim = 'breach_listing_only'
+        elif (result.get('research_kind') or result.get('domain')
+              or detector in ('A', 'AAAA', 'MX', 'NS', 'RDAP', 'SPF', 'DMARC', 'DNSSEC',
+                              'Certificate transparency', 'dns_mx')):
+            identity_claim = 'public_record_only'
+        else:
+            identity_claim = 'profile_presence_only'
+
+    response_source = public_url(response.get('source_url'))
+    source_url = (response_source or public_url(metadata.get('commit_url'))
+                  or public_url(metadata.get('record_url')) or public_url(result.get('source_url'))
+                  or public_url(result.get('url')))
+    source_type = 'response' if response_source else ('public_record_link' if source_url else 'unavailable')
+    return {'checked_at': response.get('checked_at') or result.get('checked_at') or '',
+            'source_url': source_url, 'source_type': source_type,
+            'http_status': response.get('http_status') if response_source else None, 'status': status,
             'detector': detector or result.get('detector_used', ''),
             'rules': rules or [], 'fields': fields,
             'reason': str(result.get('detail', '')),

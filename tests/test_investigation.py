@@ -11,7 +11,7 @@ import httpx
 
 from osint.discovery import linked_candidates, discover_linked_profiles
 from osint.domain_research import normalize_domain, research_domain
-from osint.evidence import enrich_profile, finalize_username, email_evidence_view
+from osint.evidence import enrich_profile, finalize_username, email_evidence_view, evidence_card
 from utils.correlation import build_identity_correlation, _extract_avatar_hash
 from utils.public_data import public_url
 from utils.reporter import export_to_html, export_to_json
@@ -52,6 +52,22 @@ class PublicEvidenceTests(unittest.TestCase):
         self.assertEqual(accounts[0]['status'], 'POSSIBLE')
         self.assertEqual(accounts[0]['evidence_card']['identity_claim'], 'candidate_only')
         self.assertEqual(accounts[1]['status'], 'MANUAL')
+
+    def test_heuristic_match_only_claims_a_candidate(self):
+        card = evidence_card({'status': 'found', 'reliability': 'unreliable'})
+        self.assertEqual(card['identity_claim'], 'candidate_only')
+        self.assertEqual(card['source_type'], 'unavailable')
+        self.assertEqual(card['checked_at'], '')
+
+    def test_invalid_response_url_does_not_attach_http_status_to_fallback(self):
+        card = evidence_card({
+            'status': 'found',
+            'url': 'https://example.com/record',
+            'response_evidence': {'source_url': 'http://127.0.0.1/private', 'http_status': 200},
+        })
+        self.assertEqual(card['source_url'], 'https://example.com/record')
+        self.assertEqual(card['source_type'], 'public_record_link')
+        self.assertIsNone(card['http_status'])
 
     def test_unsafe_urls_cannot_become_discovery_candidates(self):
         for value in ('file:///tmp/a', 'http://localhost/x', 'http://10.0.0.1/x', 'http://[::1]/x', 'https://a:b@example.com', 'https://example.com:8443/a', 'https://[bad', 'https://example.com/\nheader'):
