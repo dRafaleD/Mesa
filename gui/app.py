@@ -12,7 +12,7 @@ from gui.tabs.osint import OsintTabMixin
 from gui.tabs.reports import ReportsMixin
 from gui.tabs.research import ResearchTabMixin
 from gui.tabs.intelligence import IntelligenceTabMixin
-from gui.widgets.common import build_fonts, configure_theme, ctk
+from gui.widgets.common import MesaTabview, build_fonts, configure_theme, ctk
 from gui.widgets.terminal import TERMINAL_COLORS, TerminalOutputMixin
 from gui.widgets.results import ScanResultsMixin
 from gui.workers import UiWorkerMixin
@@ -136,7 +136,7 @@ class MesaApp(
         self.stop_scan_button.grid(row=0, column=3)
 
     def _setup_tabs(self):
-        self.tabview = ctk.CTkTabview(
+        self.tabview = MesaTabview(
             self,
             width=720,
             height=500,
@@ -158,7 +158,8 @@ class MesaApp(
         self.setup_research_tab()
 
     def _focus_osint(self, widget):
-        self.tabview.set("OSINT")
+        if self.tabview.get() != "OSINT":
+            self.tabview.set("OSINT")
         widget.focus_set()
         return "break"
 

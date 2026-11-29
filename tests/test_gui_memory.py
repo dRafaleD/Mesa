@@ -4,6 +4,7 @@ import unittest
 from unittest.mock import Mock, call, patch
 
 from gui import TERMINAL_MAX_LINES, TERMINAL_RETAIN_LINES, MesaApp
+from gui.widgets.common import MesaTabview
 
 
 class GuiMemoryTests(unittest.TestCase):
@@ -33,6 +34,17 @@ class GuiMemoryTests(unittest.TestCase):
         app.lbl_health_summary = Mock()
         app.btn_health = Mock()
         return app
+
+    def test_delayed_tab_cleanup_keeps_the_latest_selection(self):
+        tabview = object.__new__(MesaTabview)
+        earlier, current = Mock(), Mock()
+        tabview._tab_dict = {"Araştırma": earlier, "OSINT": current}
+        tabview._current_name = "OSINT"
+
+        tabview._grid_forget_all_tabs(exclude_name="Araştırma")
+
+        earlier.grid_forget.assert_called_once()
+        current.grid_forget.assert_not_called()
 
     def test_terminal_history_is_trimmed_in_chunks(self):
         app = self.make_app()

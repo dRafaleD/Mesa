@@ -12,6 +12,16 @@ except ImportError as exc:
     ) from exc
 
 
+class MesaTabview(ctk.CTkTabview):
+    """Keep the most recently selected tab when a delayed cleanup runs."""
+
+    def _grid_forget_all_tabs(self, exclude_name=None):
+        # CustomTkinter's set() schedules cleanup using the former selection.
+        # Mouse clicks and keyboard navigation can switch again before it runs.
+        current = self.get() if exclude_name is not None else None
+        super()._grid_forget_all_tabs(exclude_name=current)
+
+
 def configure_theme() -> None:
     """Apply the existing application-wide CustomTkinter theme."""
     ctk.set_appearance_mode("dark")
