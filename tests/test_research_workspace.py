@@ -100,12 +100,15 @@ class CaseTests(unittest.TestCase):
             for data, error in (
                 (bytes([255]), 'UTF-8'),
                 (b'{\"title\":', 'JSON.*1'),
-                (b'[' * 2000 + b']' * 2000, 'fazla derin'),
             ):
                 with self.subTest(error=error):
                     path.write_bytes(data)
                     with self.assertRaisesRegex(ValueError, error):
                         load_case(path)
+            path.write_bytes(b'[]')
+            with patch('utils.research.json.loads', side_effect=RecursionError):
+                with self.assertRaisesRegex(ValueError, 'fazla derin'):
+                    load_case(path)
 
     def test_failed_atomic_replace_keeps_old_case(self):
         with tempfile.TemporaryDirectory() as tmp:
@@ -133,6 +136,20 @@ class CaseTests(unittest.TestCase):
             path.write_bytes(b'x' * 101)
             with patch('utils.research.MAX_CASE_BYTES', 100), self.assertRaises(ValueError):
                 load_case(path)
+
+    def test_record_scan_leaves_the_case_saveable_after_invalid_data(self):
+        case = new_case('Case')
+        record_scan(case, 'username', 'sample', 'standard', [profile()])
+        original = deepcopy(case)
+        invalid = profile()
+        invalid['public_metadata'] = []
+        with self.assertRaises(ValueError):
+            record_scan(case, 'username', 'sample', 'standard', [invalid])
+        self.assertEqual(case, original)
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / 'case.mesa.json'
+            save_case(path, case)
+            self.assertEqual(load_case(path), original)
 
     def test_missing_coverage_or_field_never_means_deleted_profile(self):
         case = new_case()

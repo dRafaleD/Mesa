@@ -26,6 +26,34 @@ def new_case(title='Yeni araştırma'):
     return {'version': 1, 'title': title[:200], 'notes': '', 'tags': [], 'scans': [], 'decisions': {}, 'reviews': {}}
 
 
+def _validate_scan(scan):
+    if not isinstance(scan, dict) or scan.get('kind') not in ('username', 'email', 'domain') + INTELLIGENCE_KINDS or not isinstance(scan.get('target'), str):
+        raise ValueError('Geçersiz tarama')
+    rows = scan.get('rows')
+    if not isinstance(rows, list) or len(rows) > 2000 or not all(isinstance(r, dict) for r in rows):
+        raise ValueError('Geçersiz sonuç listesi')
+    from utils.profiles import PROFILE_ORDER
+    if scan.get('profile') not in PROFILE_ORDER or not isinstance(scan.get('checked_at'), str) or type(scan.get('stopped')) is not bool:
+        raise ValueError('Geçersiz tarama kapsamı veya zamanı')
+    for row in rows:
+        if not isinstance(row.get('public_metadata', {}), dict):
+            raise ValueError('Geçersiz profil alanları')
+        links = row.get('public_metadata', {}).get('public_links', [])
+        if not isinstance(links, list) or not all(isinstance(v, str) for v in links):
+            raise ValueError('Geçersiz profil bağlantıları')
+        records = row.get('public_metadata', {}).get('records', [])
+        if scan.get('kind') in INTELLIGENCE_KINDS and (not isinstance(records, list) or len(records) > 2000 or not all(isinstance(v, dict) for v in records)):
+            raise ValueError('Geçersiz açık kaynak kayıtları')
+        card = row.get('evidence_card', {})
+        if not isinstance(card, dict) or not isinstance(card.get('fields', []), list) or not all(isinstance(f, dict) for f in card.get('fields', [])):
+            raise ValueError('Geçersiz kanıt kartı')
+        if not isinstance(row.get('field_sources', {}), dict):
+            raise ValueError('Geçersiz alan kaynakları')
+    diff = scan.get('diff', {})
+    if not isinstance(diff, dict) or not isinstance(diff.get('changes', []), list) or not all(isinstance(c, dict) and isinstance(c.get('site'), str) and isinstance(c.get('type'), str) for c in diff.get('changes', [])):
+        raise ValueError('Geçersiz karşılaştırma')
+
+
 def validate_case(data):
     if not isinstance(data, dict) or data.get('version') != 1:
         raise ValueError('Desteklenmeyen araştırma dosyası')
@@ -37,31 +65,7 @@ def validate_case(data):
     if not isinstance(scans, list) or len(scans) > 100:
         raise ValueError('En fazla 100 tarama desteklenir')
     for scan in scans:
-        if not isinstance(scan, dict) or scan.get('kind') not in ('username', 'email', 'domain') + INTELLIGENCE_KINDS or not isinstance(scan.get('target'), str):
-            raise ValueError('Geçersiz tarama')
-        rows = scan.get('rows')
-        if not isinstance(rows, list) or len(rows) > 2000 or not all(isinstance(r, dict) for r in rows):
-            raise ValueError('Geçersiz sonuç listesi')
-        from utils.profiles import PROFILE_ORDER
-        if scan.get('profile') not in PROFILE_ORDER or not isinstance(scan.get('checked_at'), str) or type(scan.get('stopped')) is not bool:
-            raise ValueError('Geçersiz tarama kapsamı veya zamanı')
-        for row in rows:
-            if not isinstance(row.get('public_metadata', {}), dict):
-                raise ValueError('Geçersiz profil alanları')
-            links = row.get('public_metadata', {}).get('public_links', [])
-            if not isinstance(links, list) or not all(isinstance(v, str) for v in links):
-                raise ValueError('Geçersiz profil bağlantıları')
-            records = row.get('public_metadata', {}).get('records', [])
-            if scan.get('kind') in INTELLIGENCE_KINDS and (not isinstance(records, list) or len(records) > 2000 or not all(isinstance(v, dict) for v in records)):
-                raise ValueError('Geçersiz açık kaynak kayıtları')
-            card = row.get('evidence_card', {})
-            if not isinstance(card, dict) or not isinstance(card.get('fields', []), list) or not all(isinstance(f, dict) for f in card.get('fields', [])):
-                raise ValueError('Geçersiz kanıt kartı')
-            if not isinstance(row.get('field_sources', {}), dict):
-                raise ValueError('Geçersiz alan kaynakları')
-        diff = scan.get('diff', {})
-        if not isinstance(diff, dict) or not isinstance(diff.get('changes', []), list) or not all(isinstance(c, dict) and isinstance(c.get('site'), str) and isinstance(c.get('type'), str) for c in diff.get('changes', [])):
-            raise ValueError('Geçersiz karşılaştırma')
+        _validate_scan(scan)
     if not isinstance(data.get('decisions', {}), dict) or any(v not in ('related', 'unrelated', 'uncertain') for v in data.get('decisions', {}).values()):
         raise ValueError('Geçersiz ilişki kararları')
     from utils.finding_reviews import validate_reviews
@@ -137,12 +141,13 @@ def compare_scans(previous, current):
 
 
 def record_scan(case, kind, target, profile, rows, *, stopped=False):
-    scan = {'kind': kind, 'target': target, 'profile': profile, 'checked_at': now(),
-            'stopped': bool(stopped), 'rows': deepcopy(rows)}
-    previous = next((s for s in reversed(case['scans']) if s['kind'] == kind and s['target'] == target), None)
-    scan['diff'] = compare_scans(previous, scan)
     if len(case['scans']) >= 100:
         raise ValueError('Araştırma dosyasında 100 tarama var; yeni dosya oluşturun.')
+    scan = {'kind': kind, 'target': target, 'profile': profile, 'checked_at': now(),
+            'stopped': bool(stopped), 'rows': deepcopy(rows)}
+    _validate_scan(scan)
+    previous = next((s for s in reversed(case['scans']) if s['kind'] == kind and s['target'] == target), None)
+    scan['diff'] = compare_scans(previous, scan)
     case['scans'].append(scan)
     return scan
 
