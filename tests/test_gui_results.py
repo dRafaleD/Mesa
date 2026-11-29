@@ -67,6 +67,17 @@ class ResultListTests(unittest.TestCase):
             self.assertFalse(public_link(url))
         self.assertTrue(public_link('https://github.com/octocat'))
 
+    def test_report_and_gui_use_the_same_public_source_policy(self):
+        from utils.reporter import _safe_url
+        for url in ('https://example.com/a?one=1&two=2', 'http://127.0.0.1/path',
+                    'http://[::1]/path', 'https://local.internal/path',
+                    'https://example.com:8443/path', 'https://[bad',
+                    'https://user:secret@example.com/'):
+            self.assertEqual(public_link(url), bool(_safe_url(url)))
+        self.assertEqual(_safe_url('https://example.com/a?one=1&two=2'),
+                         'https://example.com/a?one=1&amp;two=2')
+        self.assertEqual(_safe_url('http://127.0.0.1/path'), '')
+
     def test_username_worker_delivers_all_results_to_main_thread(self):
         from test_gui_memory import GuiMemoryTests
         app = GuiMemoryTests().make_app()

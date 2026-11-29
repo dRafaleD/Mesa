@@ -5,12 +5,12 @@ from collections import Counter
 import json
 import tkinter as tk
 from tkinter import font as tkfont, ttk
-from urllib.parse import urlsplit
 import webbrowser
 
 from gui.widgets.common import ctk
 from utils.branding import ACCENT, BORDER, CONTROL, FOREGROUND, HOVER, INK, MUTED, SURFACE
 from utils.finding_reviews import search_text
+from utils.public_data import public_url
 from utils.research import result_key
 
 
@@ -51,11 +51,7 @@ def filter_rows(rows: list[dict], group: str = 'Tümü', query: str = '') -> lis
 
 
 def public_link(url: str) -> bool:
-    try:
-        parsed = urlsplit(url)
-        return parsed.scheme in ('https', 'http') and bool(parsed.hostname) and not parsed.username and not parsed.password
-    except ValueError:
-        return False
+    return bool(public_url(url))
 
 
 class ScanResultsMixin:
@@ -347,14 +343,16 @@ class ScanResultsMixin:
 
     def _open_result(self):
         row = self._selected_result()
-        if row and public_link(row['url']):
-            webbrowser.open(row['url'])
+        url = public_url(row['url']) if row else ''
+        if url:
+            webbrowser.open(url)
 
     def _copy_result(self):
         row = self._selected_result()
-        if row and public_link(row['url']):
+        url = public_url(row['url']) if row else ''
+        if url:
             self.clipboard_clear()
-            self.clipboard_append(row['url'])
+            self.clipboard_append(url)
 
     def _saved_history_choice(self):
         control = self.__dict__.get('_scan_control')

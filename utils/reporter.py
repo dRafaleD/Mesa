@@ -4,7 +4,6 @@ import json
 from copy import deepcopy
 from datetime import datetime
 from html import escape
-from urllib.parse import urlparse
 
 from utils.atomic_write import write_atomic
 from utils.display import (
@@ -14,6 +13,7 @@ from utils.display import (
     username_unknown_cause_label,
 )
 from utils.correlation import build_identity_correlation
+from utils.public_data import public_url
 from utils.risk import compute_risk
 from utils.remediation import build_remediation_report
 
@@ -23,11 +23,8 @@ def _html(value: object) -> str:
 
 
 def _safe_url(value: object) -> str:
-    text = str(value)
-    parsed = urlparse(text)
-    if parsed.scheme not in {"http", "https"} or not parsed.netloc:
-        return ""
-    return _html(text)
+    url = public_url(value)
+    return _html(url) if url else ""
 
 
 def _link_cell(url: str, label: str | None = None) -> str:
