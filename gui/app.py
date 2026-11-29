@@ -156,25 +156,34 @@ class MesaApp(
         self.setup_research_tab()
 
     def _setup_terminal(self):
-        self.log_frame = ctk.CTkFrame(self, fg_color='transparent')
-        self.log_frame.grid(row=3, column=0, sticky="ew", padx=24, pady=(0, 16))
-        self.lbl_term = ctk.CTkLabel(self.log_frame, text="İŞLEM GÜNLÜĞÜ", text_color=MUTED, font=ctk.CTkFont(size=11, weight='bold'))
-        self.lbl_term.pack(anchor="w", pady=(0, 3))
-        self.terminal = ctk.CTkTextbox(
-            self.log_frame,
-            width=860,
-            height=44,
-            fg_color=self.bg_color,
-            text_color=self.fg_color,
-            font=self.font_terminal,
-            wrap="word",
-            border_width=1,
-            border_color=BORDER,
-            state="disabled",
+        self.log_frame = ctk.CTkFrame(
+            self, fg_color=SURFACE, corner_radius=10, border_width=1, border_color=BORDER,
         )
-        self.terminal.pack(fill="x")
+        self.log_frame.grid(row=3, column=0, sticky="ew", padx=24, pady=(0, 12))
+        self.log_frame.grid_columnconfigure(0, weight=1)
+        self.lbl_term = ctk.CTkLabel(
+            self.log_frame, text="İşlem günlüğü", text_color=MUTED, height=24,
+            font=ctk.CTkFont(size=12, weight="bold"),
+        )
+        self.lbl_term.grid(row=0, column=0, sticky="w", padx=12, pady=(4, 0))
+        self._log_expanded = False
+        self.log_toggle = ctk.CTkButton(
+            self.log_frame, text="Genişlet", width=78, height=24, command=self._toggle_log,
+            fg_color=CONTROL, hover_color=HOVER,
+        )
+        self.log_toggle.grid(row=0, column=1, sticky="e", padx=8, pady=(4, 0))
+        self.terminal = ctk.CTkTextbox(
+            self.log_frame, height=46, fg_color=SURFACE, text_color=self.fg_color,
+            font=self.font_terminal, wrap="word", state="disabled",
+        )
+        self.terminal.grid(row=1, column=0, columnspan=2, sticky="ew", padx=6, pady=(3, 5))
         for category, color in TERMINAL_COLORS.items():
             self.terminal.tag_config(category, foreground=color)
+
+    def _toggle_log(self):
+        self._log_expanded = not self._log_expanded
+        self.terminal.configure(height=138 if self._log_expanded else 46)
+        self.log_toggle.configure(text="Küçült" if self._log_expanded else "Genişlet")
 
     def _initialize_runtime_status(self):
         self.print_to_terminal("root@mesa:~# System initialized.")
