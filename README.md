@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="assets/mesa-banner.png" alt="Mesa - Digital Footprint & Privacy Toolkit" width="920">
+  <img src="assets/mesa-banner.png" alt="Mesa neon Braille mask" width="216">
 </p>
 
 # Mesa
