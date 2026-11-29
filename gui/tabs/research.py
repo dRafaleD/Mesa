@@ -260,14 +260,12 @@ class ResearchTabMixin(FindingReviewMixin):
             parent=self,
             filetypes=[('Mesa / Trackher', ('*.mesa.json', '*.trackher.json')), ('JSON', '*.json')],
         )
-        if not path:
+        if not path or not self._confirm_case_replacement():
             return
         try:
             loaded = load_case(path)
         except (OSError, ValueError) as exc:
             messagebox.showerror('Araştırma açılamadı', str(exc), parent=self)
-            return
-        if not self._confirm_case_replacement():
             return
         self._case, self._case_path = loaded, path
         self._load_case_widgets()

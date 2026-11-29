@@ -5,7 +5,7 @@ import os
 from pathlib import Path
 import tempfile
 import unittest
-from unittest.mock import patch
+from unittest.mock import Mock, patch
 
 import httpx
 
@@ -51,6 +51,41 @@ class CaseTests(unittest.TestCase):
             path = Path(tmp) / 'case.trackher.json'
             save_case(path, case)
             self.assertEqual(load_case(path), case)
+
+    def test_reopening_current_case_reads_notes_saved_by_confirmation(self):
+        from gui.tabs.research import ResearchTabMixin
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / 'case.mesa.json'
+            app = ResearchTabMixin()
+            app._case, app._case_path = new_case('Original'), str(path)
+            save_case(path, app._case)
+            app._load_case_widgets = Mock()
+            app._case['notes'] = 'Edited notes'
+
+            def confirm_and_save():
+                save_case(path, app._case)
+                return True
+
+            with patch('gui.tabs.research.filedialog.askopenfilename', return_value=str(path)):
+                with patch.object(app, '_confirm_case_replacement', side_effect=confirm_and_save):
+                    app._open_case()
+
+            self.assertEqual(app._case['notes'], 'Edited notes')
+            self.assertEqual(app._case, load_case(path))
+            app._load_case_widgets.assert_called_once()
+
+    def test_cancelling_case_replacement_skips_loading_the_new_file(self):
+        from gui.tabs.research import ResearchTabMixin
+        app = ResearchTabMixin()
+        original = new_case('Open case')
+        app._case, app._case_path = original, 'original.mesa.json'
+        with patch('gui.tabs.research.filedialog.askopenfilename', return_value='another.mesa.json'):
+            with patch.object(app, '_confirm_case_replacement', return_value=False):
+                with patch('gui.tabs.research.load_case') as load:
+                    app._open_case()
+        self.assertIs(app._case, original)
+        self.assertEqual(app._case_path, 'original.mesa.json')
+        load.assert_not_called()
 
     def test_failed_atomic_replace_keeps_old_case(self):
         with tempfile.TemporaryDirectory() as tmp:
