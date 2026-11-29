@@ -156,6 +156,12 @@ class FindingReviewTests(unittest.TestCase):
         self.assertIn('&lt;script&gt;note&lt;/script&gt;', text)
         self.assertIn('&lt;img src=x&gt;', text)
         self.assertNotIn('<script>', text)
+        self.assertIn('name="viewport"', text)
+        self.assertIn('href="#timeline"', text)
+        self.assertIn('id="timeline"', text)
+        self.assertIn('href="#scan-1"', text)
+        self.assertIn('id="scan-1"', text)
+        self.assertTrue(text.endswith('</body></html>'))
         self.assertIn('Original bio', text)
 
 

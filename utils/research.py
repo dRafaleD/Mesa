@@ -352,21 +352,58 @@ def export_case_html(path, case):
     from html import escape
     from utils.finding_reviews import review_for, REVIEW_STATES, VIEW_STATES, PRIORITIES
     validate_case(case)
-    parts = ['<!doctype html><html lang="tr"><meta charset="utf-8"><title>Mesa araştırması</title>',
-             '<style>body{background:#0c1420;color:#cad8e8;font:15px system-ui;max-width:1100px;margin:30px auto;padding:20px}section{background:#152130;padding:20px;margin:20px 0;border-radius:12px}pre{white-space:pre-wrap;overflow-wrap:anywhere}summary{cursor:pointer;color:#50d7e8}table{border-collapse:collapse;width:100%}td,th{padding:8px;border-bottom:1px solid #304459;text-align:left}a{color:#50d7e8}</style>',
-             '<h1>' + escape(case['title']) + '</h1>', '<p>' + escape(', '.join(case.get('tags', []))) + '</p>',
-             '<pre>' + escape(case.get('notes', '')) + '</pre>',
-             '<p>İlişkiler sahiplik kanıtı değildir. Analist kararları yerel değerlendirmelerdir.</p>']
+    parts = [
+        '''<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mesa araştırması</title>
+<style>
+:root { color-scheme: dark; }
+* { box-sizing: border-box; }
+body { background: #000; color: #f2f2f2; font: 15px/1.55 system-ui, sans-serif;
+       max-width: 1100px; margin: 0 auto; padding: clamp(12px, 4vw, 32px); }
+h1, h2, h3 { line-height: 1.25; }
+section { background: #111; padding: clamp(12px, 3vw, 20px); margin: 20px 0;
+          border: 1px solid #333; border-radius: 12px; }
+pre, td, th, a, h1, h2 { overflow-wrap: anywhere; }
+pre { white-space: pre-wrap; margin: 0.75rem 0; }
+summary { cursor: pointer; padding: 0.4rem 0; }
+a, summary { color: #78ff28; }
+a:focus-visible, summary:focus-visible { outline: 2px solid #78ff28; outline-offset: 2px; }
+nav ul { padding-inline-start: 1.3rem; }
+table { border-collapse: collapse; table-layout: fixed; width: 100%; }
+td, th { padding: 0.4rem; border-bottom: 1px solid #333; text-align: left; vertical-align: top; }
+@media print {
+  :root { color-scheme: light; }
+  body, section { background: white; color: black; padding: 0; }
+  section { border: 0; }
+  a, summary { color: #1a4100; }
+}
+</style>
+</head>
+<body>
+''',
+        '<h1>' + escape(case['title']) + '</h1>',
+        '<p>' + escape(', '.join(case.get('tags', []))) + '</p>',
+        '<pre>' + escape(case.get('notes', '')) + '</pre>',
+        '<p>İlişkiler sahiplik kanıtı değildir. Analist kararları yerel değerlendirmelerdir.</p>',
+        '<nav aria-label="Rapor bölümleri"><ul><li><a href="#timeline">Kaynaklı zaman çizelgesi</a></li>',
+    ]
+    for index, scan in enumerate(case['scans'], start=1):
+        parts.append(f'<li><a href="#scan-{index}">{index}. {escape(scan["target"])} · {escape(scan["checked_at"])}</a></li>')
+    parts.append('</ul></nav>')
     timeline = case_timeline(case)
-    parts.append('<section><h2>Kaynaklı zaman çizelgesi</h2><p>En fazla 2000 olay gösterilir. Toplama zamanı yayın veya arşiv tarihi değildir. Tarihsiz veya geçersiz tarihli kayıtlar yalnızca toplama zamanı ile gösterilir. Sınırlı kaynak kapsamı, olayın yokluğunu kanıtlamaz.</p><table><tr><th>Zaman ve türü</th><th>Bulgu</th><th>Kaynak</th></tr>')
+    parts.append('<section id="timeline"><h2>Kaynaklı zaman çizelgesi</h2><p>En fazla 2000 olay gösterilir. Toplama zamanı yayın veya arşiv tarihi değildir. Tarihsiz veya geçersiz tarihli kayıtlar yalnızca toplama zamanı ile gösterilir. Sınırlı kaynak kapsamı, olayın yokluğunu kanıtlamaz.</p><table><tr><th>Zaman ve türü</th><th>Bulgu</th><th>Kaynak</th></tr>')
     for event in timeline:
         # URLs have already passed public_url; escaping protects attribute context.
         parts.append('<tr><td>' + escape(event['time']) + ' · ' + escape(event['time_kind']) + '</td><td>' + escape(event['target'] + ' · ' + event['title']) + '</td><td><a rel="noreferrer noopener" href="' + escape(event['url'], quote=True) + '">Kayıt</a> · <a rel="noreferrer noopener" href="' + escape(event['source_url'], quote=True) + '">Kaynak</a></td></tr>')
     parts.append('</table></section>')
-    for scan in case['scans']:
+    for index, scan in enumerate(case['scans'], start=1):
         graph = graph_for_scan(scan, case.get('decisions'))
         labels = {n['id']: n['label'] for n in graph['nodes']}
-        parts.append('<section><h2>' + escape(scan['target']) + ' · ' + escape(scan['checked_at']) + '</h2>')
+        parts.append(f'<section id="scan-{index}"><h2>' + escape(scan['target']) + ' · ' + escape(scan['checked_at']) + '</h2>')
         parts.append('<p>Tür: ' + escape(scan['kind']) + ' · Durduruldu: ' + str(scan['stopped']) + '</p>')
         parts.append('<details><summary>Değişiklikler</summary><pre>' + escape(json.dumps(scan.get('diff', {}), ensure_ascii=False, indent=2)) + '</pre></details>')
         parts.append(f'<h3>İlişkiler ({len(graph["edges"])})</h3><p>İlk 1000 ilişki listelenir; ham bulgular aşağıda eksiksizdir.</p><table><tr><th>Bağlantı</th><th>Analist kararı</th><th>Kanıtlar ve çelişkiler</th></tr>')
@@ -381,5 +418,5 @@ def export_case_html(path, case):
             review_html += '<p>Etiketler: ' + escape(', '.join(review['tags'])) + ' · İnceleme zamanı: ' + escape(review['updated_at']) + '</p><pre>' + escape(review['notes']) + '</pre>'
             parts.append('<details><summary>' + escape(str(row.get('platform') or row.get('service') or 'Record')) + ' · ' + escape(str(row.get('status', 'UNKNOWN'))) + '</summary>' + review_html + '<pre>' + escape(json.dumps(row, ensure_ascii=False, indent=2)) + '</pre></details>')
         parts.append('</section>')
-    parts.append('</html>')
+    parts.append('</body></html>')
     write_atomic(path, ''.join(parts).encode('utf-8'))
