@@ -62,23 +62,26 @@ def clear_scan_history(history_dir: Path | None = None) -> dict[str, Any]:
 FINDING_STRENGTH = {"UNRELIABLE": 1, "POSSIBLE": 2, "FOUND": 3}
 
 
-def _finding_key(category: str, label: str) -> str:
-    return f"{category}|{label.strip().casefold()}"
+def _finding_key(category: str, label: str, query_hash: str = "") -> str:
+    key = f"{category}|{label.strip().casefold()}"
+    return f"{key}|{query_hash}" if query_hash else key
 
 
-def _record_finding(records, category, label, status):
+def _record_finding(records, category, label, status, query_hash=""):
     if not isinstance(label, str) or not label.strip():
         return
-    key = _finding_key(category, label)
+    key = _finding_key(category, label, query_hash)
     old = records.get(key)
     if old is None or FINDING_STRENGTH[status] > FINDING_STRENGTH[old["status"]]:
         records[key] = {"key": key, "label": label.strip(), "category": category, "status": status}
+        if query_hash:
+            records[key]["query_hash"] = query_hash
 
 
-def _record_check(checks: dict[str, str], category: str, label: Any, status: str) -> None:
+def _record_check(checks: dict[str, str], category: str, label: Any, status: str, query_hash: str = "") -> None:
     if not isinstance(label, str) or not label.strip():
         return
-    key = _finding_key(category, label)
+    key = _finding_key(category, label, query_hash)
     if key not in checks or checks[key] == "NOT_FOUND":
         checks[key] = status or "UNKNOWN"
 
@@ -127,14 +130,17 @@ def _normalize_findings(data: dict[str, Any]):
 
     username_data = data.get("osint_username")
     if isinstance(username_data, dict):
+        target = str(username_data.get("target") or "").strip()
         for item in username_data.get("results", []):
             if not isinstance(item, dict):
                 continue
             status = str(item.get("status", "")).upper()
+            queried_username = str(item.get("queried_username") or target).strip()
+            query_hash = _hash_value(queried_username) if queried_username != target else ""
             if item.get("found") and status in {"", "FOUND"}:
                 status = "UNRELIABLE" if item.get("reliability") == "unreliable" else "FOUND"
-                _record_finding(findings, "username_profile", item.get("platform"), status)
-            _record_check(checks, "username_profile", item.get("platform"), status)
+                _record_finding(findings, "username_profile", item.get("platform"), status, query_hash)
+            _record_check(checks, "username_profile", item.get("platform"), status, query_hash)
 
     return (
         sorted(findings.values(), key=lambda item: item["key"]),
@@ -224,7 +230,9 @@ def _index_findings(items: list[dict[str, str]]) -> dict[str, dict[str, str]]:
         status = str(item.get("status", "")).upper()
         category = item.get("category")
         if isinstance(category, str) and status in FINDING_STRENGTH:
-            _record_finding(indexed, category, item.get("label"), status)
+            query_hash = item.get("query_hash", "")
+            _record_finding(indexed, category, item.get("label"), status,
+                            query_hash if isinstance(query_hash, str) else "")
     return indexed
 
 
@@ -264,8 +272,11 @@ def build_scan_diff(
     checks = current_snapshot.get("finding_checks", {})
     for item in missing_findings:
         status = checks.get(item["key"], "NOT_CHECKED")
-        if status == "NOT_FOUND":
+        legacy_username = item["category"] == "username_profile" and "finding_checks" not in previous_snapshot
+        if status == "NOT_FOUND" and not legacy_username:
             resolved_findings.append(item)
+        elif legacy_username and status == "NOT_FOUND":
+            unverified_findings.append({**item, "current_status": "PREVIOUS_QUERY_UNRECORDED"})
         else:
             unverified_findings.append({**item, "current_status": status})
 

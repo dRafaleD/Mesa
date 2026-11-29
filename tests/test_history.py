@@ -173,6 +173,20 @@ class HistoryTests(unittest.TestCase):
         self.assertEqual({r["label"]: r["current_status"] for r in result["unverified_findings"]},
                          {"GitHub": "ERROR", "GitLab": "NOT_CHECKED"})
 
+    def test_other_handle_at_same_platform_cannot_resolve_prior_match(self):
+        previous = normalize_scan_snapshot(username_payload(results=[
+            {"platform": "GitHub", "queried_username": "other-handle", "status": "found", "found": True},
+        ]))
+        current = normalize_scan_snapshot(username_payload(results=[
+            {"platform": "GitHub", "queried_username": "test-user", "status": "not_found"},
+        ]))
+
+        result = build_scan_diff(previous, current)
+
+        self.assertEqual(result["resolved_findings"], [])
+        self.assertEqual(result["unverified_findings"][0]["current_status"], "NOT_CHECKED")
+        self.assertNotIn("other-handle", json.dumps(previous))
+
     def test_unchanged_finding_is_detected(self):
         with tempfile.TemporaryDirectory() as temp_dir:
             history_dir = Path(temp_dir)
