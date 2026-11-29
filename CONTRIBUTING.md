@@ -8,7 +8,6 @@ Thanks for helping improve Mesa.
 - Prefer evidence-based detections over heuristic guesses.
 - Do not add checks that can trigger password resets, OTP messages, sign-in
   notifications, or account creation flows.
-- Treat cleanup and deletion code as safety-critical.
 
 ## Development Setup
 
@@ -34,7 +33,7 @@ Run the full verification suite:
 
 ```bash
 python -m pip check
-python -m compileall -q footprint osint utils gui.py main.py setup_context_menu.py
+python -m compileall -q osint utils gui main.py
 python -m unittest discover -s tests -v
 ```
 
@@ -43,8 +42,6 @@ python -m unittest discover -s tests -v
 - Add tests with every behavioral change.
 - For OSINT features, only report a positive match when there is clear,
   service-specific evidence.
-- For cleanup features, keep protections for critical paths, user roots, and
-  exclusions intact.
 - Avoid broad changes that mix product work, refactors, and documentation in a
   single pull request.
 

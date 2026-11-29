@@ -1,16 +1,12 @@
-![Mesa Digital Footprint & Privacy banner with neon mask](assets/mesa-banner.png)
+![Mesa OSINT banner with neon mask](assets/mesa-banner.png)
 
 # Mesa
 
-Mesa is an open-source Python Digital Footprint & Privacy Toolkit for
-reviewing parts of your own digital footprint and cleaning selected local
-traces on your own devices. It ships with both a CLI and a GUI, and it is
-designed around cautious, evidence-based checks instead of aggressive or
-side-effectful probing.
+Mesa is an open-source OSINT application for reviewing publicly visible digital
+footprints. The CLI and desktop workspaces present source evidence, scan history,
+and actionable privacy settings for accounts you are authorized to review.
 
-> Mesa should only be used on accounts, usernames, and devices that belong
-> to you, or for which you have explicit permission. See
-> [ETHICS.md](ETHICS.md) for the usage policy.
+> Use Mesa within an explicitly authorized scope. See [ETHICS.md](ETHICS.md).
 
 ## What Mesa does
 
@@ -21,13 +17,17 @@ side-effectful probing.
 - Search engine dorks for manual investigation
 - Public website history, passive brand research, organizational links, and news mentions
 - Local investigation cases, evidence cards, analyst notes, and relationship maps
-- Local cleanup tools for shell history, browser traces, and system caches
-- Best-effort secure deletion for files and directories
 - HTML and JSON reporting
 - Risk scoring, scan history, remediation actions, identity correlation, and platform health
-- Dry-run support before any destructive action
 - Windows, macOS, and Linux support
-- Scheduled cleanup support for Windows Task Scheduler, macOS `launchd`, and Linux `cron`
+
+### Upgrade from earlier Mesa versions
+
+Device cleanup moved out of Mesa. The new companion project is called **Sade**.
+Existing Mesa cases, evidence, and scan history remain available under the same
+installation and command. Retire any legacy scheduled cleanup or context-menu
+entries you enabled before upgrading, since those entries may still invoke the
+old arguments.
 
 ## CLI and GUI
 
@@ -52,23 +52,14 @@ and filterable results. Press `Ctrl+L` to focus the target field or
 Public-source research is available beside **Kaynakları araştır**. Use
 **Genişlet** to see more of the activity log.
 
-![Mesa OSINT workspace with example results](assets/screenshots/mesa-gui-osint.png)
-
 ### Investigation workspace
 
 The **Araştırma** tab keeps local cases, finding reviews, notes, relationship
 maps, comparisons, timelines, and scan controls together.
 
-![Mesa investigation workspace](assets/screenshots/mesa-gui-research.png)
-
 ## Safety Model
 
 Mesa is intentionally conservative.
-
-Cleanup refuses symlinks, junctions and other reparse points. Secure deletion
-uses one verified regular-file handle for every overwrite pass, rather than
-handing a mutable pathname to an external deletion utility. Shared hard-linked
-files are refused. SSD/COW physical-erasure limitations still apply.
 
 OSINT HTTP reads have a whole-request deadline and a 2 MiB response budget,
 including redirect bodies. Requests ask for uncompressed data; unexpected
@@ -76,10 +67,6 @@ compressed responses are treated as unknown instead of decoded without a bound.
 
 - Risky account checks that may trigger password resets, OTP messages, sign-in
   notices, or other side effects are skipped.
-- Destructive actions require either `--dry-run`, interactive confirmation, or
-  an explicit `--yes` flag.
-- Critical system paths, user root paths, and protected exclusions are blocked
-  from bulk deletion.
 - HTML reports escape dynamic values and reject unsafe links.
 - Local scan history and platform health state stay on the local machine.
 
@@ -92,7 +79,7 @@ numbered Turkish menu. Its built-in neofetch-style layout places the Braille por
 beside system/runtime/catalog information, with a short scan/decode entrance.
 It does not require the external neofetch command. Select 1–9, enter the target,
 and return to the menu after the operation; use `?` for help and `0` to exit.
-Existing CLI flags and cleanup commands remain available through `--help`.
+See `mesa --help` for OSINT and local scan-history commands.
 
 Use `--no-animation` or `MESA_NO_ANIMATION=1` for a static entrance;
 `--no-color` / `NO_COLOR` suppress colors and the entrance animation.
@@ -176,21 +163,6 @@ Mesa can check platform and detector health separately from normal scans.
 When Mesa finds an exposure, it can show official user-facing links for
 privacy settings, account security, data export, deletion help, or profile
 pages. It never automates those actions.
-
-### Cleanup
-
-- Shell and terminal history cleanup
-- Browser cache and selected browser trace cleanup
-- Cross-platform system temp and cache cleanup
-- Exclusion list support through JSON config
-
-### Secure Deletion
-
-- Best-effort overwrite and delete for files
-- Recursive directory shredding
-- Symlink and critical-path protections
-- Secure deletion is still best-effort on SSD, copy-on-write, journaled, or
-  network-backed file systems
 
 ## Public evidence and linked discovery
 
@@ -453,34 +425,6 @@ python main.py --username example_user
 [?] 3 platform checks could not be verified
 ```
 
-### Cleanup preview and execution
-
-```bash
-python main.py --clean-all --dry-run
-python main.py --clean-all --yes
-python main.py --clean-browser --clean-system --dry-run
-```
-
-### Exclusions
-
-```bash
-python main.py --clean-all --dry-run --exclude exclusions.example.json
-```
-
-### Secure deletion
-
-```bash
-python main.py --shred /path/to/file --dry-run
-python main.py --shred /path/to/file --yes
-```
-
-### Scheduled cleanup
-
-```bash
-python main.py --schedule weekly --dry-run
-python main.py --schedule weekly --yes
-```
-
 ## Reports
 
 Mesa can generate reports in HTML or JSON:
@@ -525,7 +469,7 @@ export HIBP_API_KEY="<key>"
 
 - `--show-manual`: reveal manual email services in the console output
 - `--no-history`: skip local scan history storage and diffing
-- `--clear-history`: remove local scan history
+- `--clear-history`: remove only local Mesa scan history. Add `--dry-run` to preview.
 - `--health-check`: run offline catalog and schema health checks
 - `--health-check-live`: add safe live health probes where supported
 - `--profile quick|standard|deep|username-only|email-only`: choose scan breadth
@@ -537,24 +481,19 @@ export HIBP_API_KEY="<key>"
 | GUI | Yes | Yes | Yes |
 | CLI | Yes | Yes | Yes |
 | OSINT | Yes | Yes | Yes |
-| Cleanup | Yes | Yes | Yes |
-| Scheduling | Yes | Yes | Yes |
-| Context menu helper | Yes | No | Limited |
 
 ## Testing
 
 ```bash
 python -m pip check
-python -m compileall -q footprint osint utils gui main.py setup_context_menu.py
+python -m compileall -q osint utils gui main.py
 python -m unittest discover -s tests -v
 ```
 
 The project includes automated tests for:
 
-- Cross-platform cleanup path selection
-- Safe deletion and exclusion handling
 - HTML report escaping
-- Non-interactive destructive action protection
+- Local scan-history confirmation and recovery
 - Username detection rules
 - Email status grouping and HIBP configuration handling
 - GUI queue and terminal memory behavior

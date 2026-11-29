@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+- Mesa now focuses on OSINT, evidence review, and exposure reporting.
+- Removed device cleanup and related commands from the CLI, GUI, and package.
+- Existing scan history, investigation cases, and launcher commands remain compatible.
+
 ## 1.3.0 - 2026-11-28
 
 - renamed Trackher to Mesa across the desktop app, terminal, reports and packages
