@@ -54,7 +54,7 @@ and filterable results. Press `Ctrl+L` to focus the target field or
 Public-source research is available beside **Kaynakları araştır**. Use
 **Genişlet** to see more of the activity log.
 
-![Mesa OSINT workspace](assets/screenshots/mesa-gui-osint.png)
+![Mesa OSINT workspace with example results](assets/screenshots/mesa-gui-osint.png)
 
 ### Investigation workspace
 
