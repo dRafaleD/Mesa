@@ -224,6 +224,28 @@ class HistoryTests(unittest.TestCase):
         self.assertEqual([item["label"] for item in result["new_breaches"]], ["NewBreach"])
         self.assertEqual([item["label"] for item in result["removed_breaches"]], ["OldBreach"])
 
+    def test_breach_removal_requires_rechecking_its_original_sources(self):
+        previous = normalize_scan_snapshot(email_payload(breaches=[
+            {"service": "First", "status": "FOUND", "breaches": ["ExampleBreach"]},
+            {"service": "Second", "status": "FOUND", "breaches": [" examplebreach "]},
+        ]))
+        current = normalize_scan_snapshot(email_payload(breaches=[
+            {"service": "FIRST", "status": "NOT_FOUND"},
+            {"service": "Second", "status": "ERROR"},
+        ]))
+        result = build_scan_diff(previous, current)
+        self.assertEqual(result["removed_breaches"], [])
+        self.assertEqual([r["label"] for r in result["unverified_breaches"]], ["ExampleBreach"])
+
+        del previous["breach_sources"]
+        current = normalize_scan_snapshot(email_payload(breaches=[
+            {"service": "First", "status": "NOT_FOUND"},
+            {"service": "Second", "status": "NOT_FOUND"},
+        ]))
+        legacy_result = build_scan_diff(previous, current)
+        self.assertEqual(legacy_result["removed_breaches"], [])
+        self.assertEqual(len(legacy_result["unverified_breaches"]), 1)
+
     def test_risk_score_change_is_detected(self):
         with tempfile.TemporaryDirectory() as temp_dir:
             history_dir = Path(temp_dir)

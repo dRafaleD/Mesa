@@ -87,6 +87,9 @@ def _normalize_findings(data: dict[str, Any]):
     findings: dict[str, dict[str, str]] = {}
     breaches: dict[str, dict[str, str]] = {}
     checks: dict[str, str] = {}
+    breach_sources: dict[str, set[str]] = {}
+    incomplete_breach_sources: set[str] = set()
+    checked_breach_sources: set[str] = set()
 
     email_data = data.get("osint_email")
     if isinstance(email_data, dict):
@@ -102,12 +105,25 @@ def _normalize_findings(data: dict[str, Any]):
 
         breach_items = results.get("breaches", []) if isinstance(results, dict) else []
         for item in breach_items:
-            if not isinstance(item, dict) or str(item.get("status", "")).upper() != "FOUND":
+            if not isinstance(item, dict):
                 continue
+            service = item.get("service")
+            source = service.strip().casefold() if isinstance(service, str) else ""
+            status = str(item.get("status", "")).upper()
             names = item.get("breaches")
-            if isinstance(names, list):
+            if source:
+                if status == "NOT_FOUND" or (
+                    status == "FOUND" and isinstance(names, list) and names
+                    and all(isinstance(name, str) and name.strip() for name in names)
+                ):
+                    checked_breach_sources.add(source)
+                else:
+                    incomplete_breach_sources.add(source)
+            if status == "FOUND" and isinstance(names, list):
                 for name in names:
                     _record_finding(breaches, "breach", name, "FOUND")
+                    if source and isinstance(name, str) and name.strip():
+                        breach_sources.setdefault(_finding_key("breach", name), set()).add(source)
 
     username_data = data.get("osint_username")
     if isinstance(username_data, dict):
@@ -124,11 +140,13 @@ def _normalize_findings(data: dict[str, Any]):
         sorted(findings.values(), key=lambda item: item["key"]),
         sorted(breaches.values(), key=lambda item: item["key"]),
         checks,
+        {key: sorted(sources) for key, sources in breach_sources.items()},
+        sorted(checked_breach_sources - incomplete_breach_sources),
     )
 
 
 def normalize_scan_snapshot(data: dict[str, Any]) -> dict[str, Any]:
-    findings, breaches, checks = _normalize_findings(data)
+    findings, breaches, checks, breach_sources, checked_breach_sources = _normalize_findings(data)
     scope_parts: list[str] = []
     profile = normalize_scan_profile(
         data.get("scan_profile", data.get("profile", DEFAULT_SCAN_PROFILE))
@@ -153,6 +171,8 @@ def normalize_scan_snapshot(data: dict[str, Any]) -> dict[str, Any]:
         "findings": findings,
         "finding_checks": checks,
         "breaches": breaches,
+        "breach_sources": breach_sources,
+        "checked_breach_sources": checked_breach_sources,
         "risk": {
             "score": int(risk.get("score", 0)),
             "level": str(risk.get("level", "LOW")),
@@ -249,10 +269,20 @@ def build_scan_diff(
         else:
             unverified_findings.append({**item, "current_status": status})
 
-    new_breaches, removed_breaches, unchanged_breaches, _ = _diff_entries(
+    new_breaches, missing_breaches, unchanged_breaches, _ = _diff_entries(
         list(previous_snapshot.get("breaches", [])),
         list(current_snapshot.get("breaches", [])),
     )
+
+    removed_breaches, unverified_breaches = [], []
+    previous_sources = previous_snapshot.get("breach_sources", {})
+    checked_sources = set(current_snapshot.get("checked_breach_sources", []))
+    for item in missing_breaches:
+        sources = previous_sources.get(item["key"], [])
+        if sources and checked_sources.issuperset(sources):
+            removed_breaches.append(item)
+        else:
+            unverified_breaches.append(item)
 
     previous_risk = previous_snapshot.get("risk", {})
     current_risk = current_snapshot.get("risk", {})
@@ -294,6 +324,7 @@ def build_scan_diff(
         "changed_findings": changed_findings,
         "new_breaches": new_breaches,
         "removed_breaches": removed_breaches,
+        "unverified_breaches": unverified_breaches,
         "unchanged_breaches": unchanged_breaches,
     }
     if profile_mismatch:
