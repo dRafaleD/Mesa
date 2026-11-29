@@ -160,17 +160,17 @@
   },
   "CTkFont": {
     "macOS": {
-      "family": "SF Display",
+      "family": "Helvetica Neue",
       "size": 13,
       "weight": "normal"
     },
     "Windows": {
-      "family": "Roboto",
+      "family": "Segoe UI",
       "size": 13,
       "weight": "normal"
     },
     "Linux": {
-      "family": "Roboto",
+      "family": "DejaVu Sans",
       "size": 13,
       "weight": "normal"
     }
