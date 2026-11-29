@@ -135,6 +135,17 @@ class FindingReviewTests(unittest.TestCase):
         self.assertTrue(rows[0]['tags'].startswith("'=formula"))
         self.assertEqual(rows[0]['detection'], 'found')
 
+    def test_csv_replace_failure_keeps_the_existing_export(self):
+        visible = review_rows(self.case, self.scan)
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / 'review.csv'
+            path.write_bytes(b'previous export')
+            with patch.object(Path, 'replace', side_effect=OSError('Cannot replace')):
+                with self.assertRaises(OSError):
+                    export_reviews_csv(path, visible)
+            self.assertEqual(path.read_bytes(), b'previous export')
+            self.assertEqual(list(Path(tmp).iterdir()), [path])
+
     def test_html_report_keeps_raw_evidence_and_escapes_review_content(self):
         set_review(self.case, self.scan, self.result, state='uncertain', notes='<script>note</script>', tags=['<img src=x>'])
         with tempfile.TemporaryDirectory() as tmp:

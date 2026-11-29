@@ -3,9 +3,12 @@ from copy import deepcopy
 import csv
 from datetime import datetime, timezone
 import hashlib
+from io import StringIO
 import json
 import re
 import unicodedata
+
+from utils.atomic_write import write_atomic
 
 
 REVIEW_STATES = {'new': 'Bekliyor', 'reviewed': 'İncelendi', 'rejected': 'İlgisiz', 'uncertain': 'Kararsız'}
@@ -144,12 +147,13 @@ def _csv_cell(value):
 
 def export_reviews_csv(path, rows):
     fields = ('site', 'handle', 'detection', 'review_state', 'analyst_state', 'priority', 'tags', 'notes', 'evidence_changed', 'reviewed_at', 'source_url')
-    with open(path, 'w', encoding='utf-8-sig', newline='') as stream:
-        writer = csv.writer(stream)
-        writer.writerow(fields)
-        for row in rows:
-            review = row['review']
-            values = [row['site'], row['handle'], row['detection'], VIEW_STATES[review['view_state']], REVIEW_STATES[review['state']],
-                      PRIORITIES[review['priority']], ', '.join(review['tags']), review['notes'],
-                      str(review['stale']), review['updated_at'], row['url']]
-            writer.writerow([_csv_cell(value) for value in values])
+    stream = StringIO(newline='')
+    writer = csv.writer(stream)
+    writer.writerow(fields)
+    for row in rows:
+        review = row['review']
+        values = [row['site'], row['handle'], row['detection'], VIEW_STATES[review['view_state']], REVIEW_STATES[review['state']],
+                  PRIORITIES[review['priority']], ', '.join(review['tags']), review['notes'],
+                  str(review['stale']), review['updated_at'], row['url']]
+        writer.writerow([_csv_cell(value) for value in values])
+    write_atomic(path, stream.getvalue().encode('utf-8-sig'))
