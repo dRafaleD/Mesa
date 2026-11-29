@@ -49,8 +49,10 @@ ASCII wordmark, runtime information and a numbered menu. Use
 ### OSINT workspace
 
 The desktop interface groups search controls, live progress, status counters,
-and filterable results. Select a result to inspect its evidence. Public-source
-research is available from the selector beside **Kaynakları araştır**.
+and filterable results. Press `Ctrl+L` to focus the target field or
+`Ctrl+F` to search within results. Select a row to inspect its evidence.
+Public-source research is available beside **Kaynakları araştır**. Use
+**Genişlet** to see more of the activity log.
 
 ![Mesa OSINT workspace](assets/screenshots/mesa-gui-osint.png)
 

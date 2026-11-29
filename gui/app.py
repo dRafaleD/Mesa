@@ -70,6 +70,8 @@ class MesaApp(
         self._setup_scan_status()
         self._setup_tabs()
         self._setup_terminal()
+        self.bind("<Control-l>", lambda event: self._focus_osint(self.osint_entry))
+        self.bind("<Control-f>", lambda event: self._focus_osint(self.result_search))
         self._initialize_runtime_status()
         self.protocol("WM_DELETE_WINDOW", self._on_close)
         self._schedule_ui_drain()
@@ -154,6 +156,11 @@ class MesaApp(
         self.setup_cleaning_tab()
         self.setup_shredder_tab()
         self.setup_research_tab()
+
+    def _focus_osint(self, widget):
+        self.tabview.set("OSINT")
+        widget.focus_set()
+        return "break"
 
     def _setup_terminal(self):
         self.log_frame = ctk.CTkFrame(
