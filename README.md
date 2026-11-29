@@ -1,6 +1,4 @@
-<p align="center">
-  <img src="assets/mesa-banner.png" alt="Mesa Digital Footprint &amp; Privacy banner with neon mask" width="920">
-</p>
+![Mesa Digital Footprint & Privacy banner with neon mask](assets/mesa-banner.png)
 
 # Mesa
 
