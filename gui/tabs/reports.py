@@ -64,6 +64,8 @@ class ReportsMixin:
         elif not history.get("available"):
             self.print_to_terminal(f"    {history.get('message', 'No previous matching scan.')}")
         else:
+            if warning := history.get("history_warning"):
+                self.print_to_terminal(f"    {warning}")
             previous_risk = history.get("previous", {}).get("risk", {})
             current_risk = history.get("current", {}).get("risk", {})
             previous_profile = history.get("previous", {}).get("profile", "standard")

@@ -5,6 +5,7 @@ from pathlib import Path
 from unittest.mock import patch
 
 from utils.atomic_write import write_atomic
+from utils.display import print_scan_diff
 from utils.history import (
     _history_lock,
     build_scan_diff,
@@ -520,7 +521,8 @@ class HistoryReportTests(unittest.TestCase):
             "scan_history": {
                 "enabled": True,
                 "available": True,
-                "status": "ok",
+                "status": "recovered",
+                "history_warning": "Damaged history <records> were skipped.",
                 "previous": {"risk": {"score": 67, "level": "HIGH"}, "profile": "standard"},
                 "current": {"risk": {"score": 48, "level": "MEDIUM"}, "profile": "quick"},
                 "profile_mismatch": True,
@@ -554,6 +556,19 @@ class HistoryReportTests(unittest.TestCase):
         self.assertIn("POSSIBLE → FOUND", html_report)
         self.assertIn("&lt;Site&gt;</td><td>NOT_CHECKED", html_report)
         self.assertIn("<li>Example Breach</li>", html_report)
+        self.assertIn("Damaged history &lt;records&gt; were skipped.", html_report)
+
+    def test_history_recovery_warning_is_visible_with_an_available_diff(self):
+        with patch("utils.display.console") as console:
+            print_scan_diff({
+                "available": True,
+                "status": "recovered",
+                "history_warning": "Damaged history records were skipped.",
+            })
+
+        console.print.assert_any_call(
+            "  Damaged history records were skipped.", style="yellow", markup=False,
+        )
 
 
 if __name__ == "__main__":

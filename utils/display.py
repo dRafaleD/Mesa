@@ -189,6 +189,8 @@ def print_scan_diff(diff: dict) -> None:
         change_label = "0"
 
     console.print("[bold cyan]SCAN DIFF[/bold cyan]")
+    if warning := diff.get("history_warning"):
+        console.print(f"  {warning}", style="yellow", markup=False)
     console.print(
         f"  Previous Risk: {previous_risk.get('score', 0)} {previous_risk.get('level', 'LOW')}"
     )

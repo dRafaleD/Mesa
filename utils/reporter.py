@@ -206,6 +206,9 @@ def _render_scan_diff_section(diff: dict) -> str:
     current_risk = diff.get("current", {}).get("risk", {})
     previous_profile = _html(diff.get("previous", {}).get("profile", "standard"))
     current_profile = _html(diff.get("current", {}).get("profile", "standard"))
+    history_warning = ""
+    if warning := diff.get("history_warning"):
+        history_warning = f"<p><strong>History Warning:</strong> {_html(warning)}</p>"
     coverage_warning = ""
     if diff.get("profile_mismatch"):
         coverage_warning = f"<p><strong>Coverage Warning:</strong> {_html(diff.get('coverage_warning', ''))}</p>"
@@ -245,6 +248,7 @@ def _render_scan_diff_section(diff: dict) -> str:
             <p><strong>Unverified Findings:</strong> {len(diff.get('unverified_findings', []))}</p>
             <p><strong>Unverified Breaches:</strong> {len(diff.get('unverified_breaches', []))}</p>
             {coverage_warning}
+            {history_warning}
             <h3>New Findings</h3>
             <table><tr><th>Label</th><th>Status</th></tr>{labels(diff.get('new_findings', []), "No new findings.")}</table>
             <h3>Resolved Findings</h3>
