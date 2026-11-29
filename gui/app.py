@@ -1,7 +1,5 @@
 from __future__ import annotations
 
-from utils.branding import ACCENT, BORDER, CONTROL, HOVER, INK, MUTED, SURFACE
-
 import logging
 import queue
 import threading
@@ -20,6 +18,7 @@ from gui.widgets.results import ScanResultsMixin
 from gui.workers import UiWorkerMixin
 from utils.app_logging import configure_logging, get_logger, safe_log
 from utils.app_paths import resource_path
+from utils.branding import ACCENT, BORDER, CONTROL, FOREGROUND, HOVER, INK, MUTED, SURFACE
 from utils.profiles import DEFAULT_SCAN_PROFILE
 from utils.runtime import validate_runtime
 from utils import __version__
@@ -64,8 +63,11 @@ class MesaApp(
         self.fg_color = TERMINAL_COLORS['body']
         self.font_terminal, self.font_ui = build_fonts()
         self.configure(fg_color=INK)
+        self.grid_columnconfigure(0, weight=1)
+        self.grid_rowconfigure(2, weight=1)
 
         self._setup_header()
+        self._setup_scan_status()
         self._setup_tabs()
         self._setup_terminal()
         self._initialize_runtime_status()
@@ -73,46 +75,69 @@ class MesaApp(
         self._schedule_ui_drain()
 
     def _setup_header(self):
-        self.header_frame = ctk.CTkFrame(self, fg_color=SURFACE, border_color=BORDER, border_width=1)
-        self.header_frame.pack(padx=28, pady=(10, 4), fill="x")
+        self.header_frame = ctk.CTkFrame(
+            self, fg_color=SURFACE, border_color=BORDER, border_width=1, corner_radius=12,
+        )
+        self.header_frame.grid(row=0, column=0, sticky="ew", padx=24, pady=(16, 8))
+        self.header_frame.grid_columnconfigure(2, weight=1)
+        ctk.CTkFrame(self.header_frame, width=3, height=42, fg_color=ACCENT).grid(
+            row=0, column=0, padx=(14, 8), pady=12,
+        )
 
         logo_path = resource_path("assets", "mesa-logo.png")
         if logo_path.exists():
             with Image.open(logo_path) as source_image:
-                image = source_image.copy()
-            self.window_icon = ImageTk.PhotoImage(image, master=self)
+                icon = source_image.copy()
+            self.window_icon = ImageTk.PhotoImage(icon, master=self)
             self.iconphoto(True, self.window_icon)
-            self.logo_image = ctk.CTkImage(light_image=image, dark_image=image, size=(48, 48))
+            self.logo_image = ctk.CTkImage(light_image=icon, dark_image=icon, size=(44, 44))
             self.lbl_logo = ctk.CTkLabel(self.header_frame, image=self.logo_image, text="")
-            self.lbl_logo.pack(side="left", padx=(12, 12), pady=5)
+            self.lbl_logo.grid(row=0, column=1, padx=(0, 10))
 
+        identity = ctk.CTkFrame(self.header_frame, fg_color="transparent")
+        identity.grid(row=0, column=2, sticky="w", pady=10)
         self.lbl_title = ctk.CTkLabel(
-            self.header_frame,
-            text="Mesa",
-            font=ctk.CTkFont(size=25, weight="bold"),
-            text_color=ACCENT,
+            identity, text="Mesa", height=28, font=ctk.CTkFont(size=26, weight="bold"),
+            text_color=FOREGROUND,
         )
-        self.lbl_title.pack(side="left")
-        ctk.CTkLabel(self.header_frame, text="DİJİTAL AYAK İZİ & GİZLİLİK", text_color=MUTED, font=ctk.CTkFont(size=11)).pack(side="left", padx=20)
-        ctk.CTkLabel(self.header_frame, text=f"  LOCAL WORKSPACE  /  v{__version__}  ", corner_radius=8, fg_color=BORDER, text_color=MUTED, font=ctk.CTkFont(size=11), height=30).pack(side="right", padx=12)
-        status = ctk.CTkFrame(self, fg_color='transparent')
-        status.pack(fill='x', padx=28, pady=(0, 4))
-        self.scan_status = ctk.CTkLabel(status, text='Hazır · Bir arama başlatın', height=20, text_color=MUTED, anchor='w', font=ctk.CTkFont(size=12))
-        self.scan_status.pack(side='left')
-        self.scan_progress = ctk.CTkProgressBar(status, width=190, height=4, fg_color=BORDER, progress_color=ACCENT)
+        self.lbl_title.pack(anchor="w")
+        ctk.CTkLabel(
+            identity, text="Dijital ayak izi ve gizlilik", height=18, text_color=MUTED,
+        ).pack(anchor="w")
+        ctk.CTkLabel(
+            self.header_frame, text=f"v{__version__}", text_color=MUTED, font=self.font_terminal,
+        ).grid(row=0, column=3, padx=16)
+
+    def _setup_scan_status(self):
+        status = ctk.CTkFrame(self, fg_color="transparent")
+        status.grid(row=1, column=0, sticky="ew", padx=24, pady=(0, 4))
+        status.grid_columnconfigure(0, weight=1)
+        self.scan_status = ctk.CTkLabel(
+            status, text="Hazır · Bir arama başlatın", text_color=MUTED, anchor="w", height=28,
+        )
+        self.scan_status.grid(row=0, column=0, sticky="ew", padx=(0, 12))
+        self.scan_progress = ctk.CTkProgressBar(
+            status, width=142, height=5, fg_color=BORDER, progress_color=ACCENT,
+        )
         self.scan_progress.set(0)
-        self.scan_progress.pack(side='right', padx=4)
-        self.stop_scan_button = ctk.CTkButton(status, text='Durdur', width=70, height=24, state='disabled', command=self._stop_scan, fg_color='#71394c')
-        self.stop_scan_button.pack(side='right', padx=4)
-        self.pause_scan_button = ctk.CTkButton(status, text='Beklet', width=70, height=24, state='disabled', command=self._toggle_scan_pause, fg_color=CONTROL)
-        self.pause_scan_button.pack(side='right', padx=4)
-        ctk.CTkButton(status, text='Araştırma', width=85, height=24, command=lambda: self.tabview.set('Araştırma'), fg_color=CONTROL).pack(side='right', padx=4)
+        self.scan_progress.grid(row=0, column=1, padx=(0, 12))
+        self.pause_scan_button = ctk.CTkButton(
+            status, text="Beklet", width=74, height=28, state="disabled",
+            command=self._toggle_scan_pause, fg_color=CONTROL,
+        )
+        self.pause_scan_button.grid(row=0, column=2, padx=(0, 6))
+        self.stop_scan_button = ctk.CTkButton(
+            status, text="Durdur", width=74, height=28, state="disabled",
+            command=self._stop_scan, fg_color=CONTROL, border_width=1,
+            border_color=BORDER, hover_color="#71394c",
+        )
+        self.stop_scan_button.grid(row=0, column=3)
 
     def _setup_tabs(self):
         self.tabview = ctk.CTkTabview(
             self,
-            width=860,
-            height=600,
+            width=720,
+            height=500,
             fg_color=INK,
             segmented_button_fg_color=CONTROL,
             segmented_button_selected_color=HOVER,
@@ -120,7 +145,7 @@ class MesaApp(
             segmented_button_unselected_color=CONTROL,
             segmented_button_unselected_hover_color=HOVER,
         )
-        self.tabview.pack(padx=24, pady=(0, 8), fill="both", expand=True)
+        self.tabview.grid(row=2, column=0, sticky="nsew", padx=18, pady=(0, 8))
         self.tabview.add("OSINT")
         self.tabview.add("Cleaner")
         self.tabview.add("Shredder")
@@ -132,7 +157,7 @@ class MesaApp(
 
     def _setup_terminal(self):
         self.log_frame = ctk.CTkFrame(self, fg_color='transparent')
-        self.log_frame.pack(side='bottom', fill='x', padx=28, pady=(0, 16))
+        self.log_frame.grid(row=3, column=0, sticky="ew", padx=24, pady=(0, 16))
         self.lbl_term = ctk.CTkLabel(self.log_frame, text="İŞLEM GÜNLÜĞÜ", text_color=MUTED, font=ctk.CTkFont(size=11, weight='bold'))
         self.lbl_term.pack(anchor="w", pady=(0, 3))
         self.terminal = ctk.CTkTextbox(
@@ -150,9 +175,6 @@ class MesaApp(
         self.terminal.pack(fill="x")
         for category, color in TERMINAL_COLORS.items():
             self.terminal.tag_config(category, foreground=color)
-        # Reserve the log's height before assigning the remaining space to tabs.
-        self.tabview.pack_forget()
-        self.tabview.pack(padx=24, pady=(0, 8), fill='both', expand=True)
 
     def _initialize_runtime_status(self):
         self.print_to_terminal("root@mesa:~# System initialized.")
