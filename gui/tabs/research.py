@@ -4,6 +4,7 @@ from utils.branding import ACCENT, CONTROL, FOREGROUND, MUTED, SURFACE
 import json
 import hashlib
 import math
+from pathlib import Path
 import tkinter as tk
 from tkinter import filedialog, messagebox
 
@@ -27,8 +28,15 @@ class ResearchTabMixin(FindingReviewMixin):
         self.case_title = ctk.CTkEntry(top, placeholder_text='Araştırma adı', width=230)
         self.case_title.insert(0, self._case['title'])
         self.case_title.pack(side='left', padx=(0, 8))
-        for label, command in [('Yeni', self._new_case), ('Aç', self._open_case), ('Kaydet', self._save_case), ('Rapor', self._export_case)]:
-            ctk.CTkButton(top, text=label, width=75, command=command, fg_color=CONTROL).pack(side='left', padx=3)
+        actions = (
+            ('Yeni', self._new_case, 62),
+            ('Aç', self._open_case, 62),
+            ('Kaydet', self._save_case, 74),
+            ('Farklı kaydet', self._save_case_as, 108),
+            ('Rapor', self._export_case, 74),
+        )
+        for label, command, width in actions:
+            ctk.CTkButton(top, text=label, width=width, command=command, fg_color=CONTROL).pack(side='left', padx=3)
         self.case_tags = ctk.CTkEntry(top, placeholder_text='Etiketler (virgülle)', width=200)
         self.case_tags.pack(side='right')
         self.case_notes = ctk.CTkTextbox(tab, height=55, wrap='word', fg_color=SURFACE)
@@ -270,11 +278,21 @@ class ResearchTabMixin(FindingReviewMixin):
         self._case, self._case_path = loaded, path
         self._load_case_widgets()
 
-    def _save_case(self):
+    def _save_case_as(self):
+        return self._save_case(choose_path=True)
+
+    def _save_case(self, *, choose_path=False):
         if not self._case_idle():
             return False
         self._update_case_notes()
-        path = self._case_path or filedialog.asksaveasfilename(parent=self, defaultextension='.mesa.json', filetypes=[('Mesa araştırması', '*.mesa.json')])
+        path = self._case_path
+        if choose_path or not path:
+            current = Path(path) if path else None
+            dialog = {'initialdir': str(current.parent), 'initialfile': current.name} if current else {}
+            path = filedialog.asksaveasfilename(
+                parent=self, defaultextension='.mesa.json',
+                filetypes=[('Mesa araştırması', '*.mesa.json')], **dialog,
+            )
         if not path:
             return False
         try:

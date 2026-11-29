@@ -110,6 +110,41 @@ class CaseTests(unittest.TestCase):
                 with self.assertRaisesRegex(ValueError, 'fazla derin'):
                     load_case(path)
 
+    def test_save_as_writes_a_copy_without_overwriting_the_original(self):
+        from gui.tabs.research import ResearchTabMixin
+        with tempfile.TemporaryDirectory() as tmp:
+            original = Path(tmp) / 'existing.mesa.json'
+            copy = Path(tmp) / 'copy.mesa.json'
+            app = ResearchTabMixin()
+            app._case, app._case_path = new_case('Initial'), str(original)
+            app._update_case_notes = Mock()
+            app.print_to_terminal = Mock()
+            save_case(original, app._case)
+            app._case['notes'] = 'New notes'
+
+            with patch('gui.tabs.research.filedialog.asksaveasfilename', return_value=str(copy)):
+                self.assertTrue(app._save_case_as())
+
+            self.assertEqual(load_case(original)['notes'], '')
+            self.assertEqual(load_case(copy)['notes'], 'New notes')
+            self.assertEqual(app._case_path, str(copy))
+            self.assertFalse(app._has_unsaved_case())
+
+    def test_failed_save_as_keeps_original_path_and_dirty_state(self):
+        from gui.tabs.research import ResearchTabMixin
+        app = ResearchTabMixin()
+        app._case, app._case_path = new_case('Initial'), 'original.mesa.json'
+        app._case_saved_digest = app._case_digest()
+        app._case['notes'] = 'Unsaved notes'
+        app._update_case_notes = Mock()
+        with patch('gui.tabs.research.filedialog.asksaveasfilename', return_value='copy.mesa.json'):
+            with patch('gui.tabs.research.save_case', side_effect=OSError('Cannot write')):
+                with patch('gui.tabs.research.messagebox.showerror') as error:
+                    self.assertFalse(app._save_case_as())
+        self.assertEqual(app._case_path, 'original.mesa.json')
+        self.assertTrue(app._has_unsaved_case())
+        error.assert_called_once()
+
     def test_failed_atomic_replace_keeps_old_case(self):
         with tempfile.TemporaryDirectory() as tmp:
             path = Path(tmp) / 'case.json'
