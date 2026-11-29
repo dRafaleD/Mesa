@@ -9,8 +9,10 @@ import shutil
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
+from uuid import uuid4
 
 from utils.app_paths import user_state_dir
+from utils.atomic_write import write_atomic
 from utils.app_logging import get_logger, safe_log
 from utils.profiles import DEFAULT_SCAN_PROFILE, normalize_scan_profile
 
@@ -206,32 +208,35 @@ def _decode_snapshot(payload: bytes, scope_id: str) -> dict[str, Any]:
 
 def _read_snapshots(snapshot_path: Path) -> tuple[list[dict[str, Any]], bool]:
     snapshots: list[dict[str, Any]] = []
+    corrupted = False
     try:
         with snapshot_path.open("rb") as stream:
             for line in stream:
-                if line.strip():
+                if not line.strip():
+                    continue
+                try:
                     snapshots.append(_decode_snapshot(line, snapshot_path.stem))
+                except (ValueError, RecursionError):
+                    corrupted = True
     except FileNotFoundError:
         return [], False
-    except ValueError:
-        return [], True
-    return snapshots, False
+    return snapshots, corrupted
 
 
-def _archive_corrupted_file(snapshot_path: Path) -> None:
-    if not snapshot_path.exists():
-        return
-    archived = snapshot_path.with_suffix(f".corrupt-{int(datetime.now().timestamp())}.jsonl")
-    snapshot_path.replace(archived)
-
-
-def _append_snapshot(snapshot_path: Path, snapshot: dict[str, Any], *, replace_corrupted: bool = False) -> None:
+def _append_snapshot(
+    snapshot_path: Path,
+    snapshot: dict[str, Any],
+    previous_snapshots: list[dict[str, Any]],
+    *,
+    replace_corrupted: bool = False,
+) -> None:
     snapshot_path.parent.mkdir(parents=True, exist_ok=True)
+    records = [*previous_snapshots, snapshot]
+    payload = "".join(json.dumps(record, ensure_ascii=False, sort_keys=True) + "\n" for record in records)
     if replace_corrupted:
-        _archive_corrupted_file(snapshot_path)
-    with open(snapshot_path, "a", encoding="utf-8") as file_obj:
-        file_obj.write(json.dumps(snapshot, ensure_ascii=False, sort_keys=True))
-        file_obj.write("\n")
+        archive = snapshot_path.with_suffix(f".corrupt-{uuid4().hex}.jsonl")
+        write_atomic(archive, snapshot_path.read_bytes())
+    write_atomic(snapshot_path, payload.encode("utf-8"))
 
 
 def _index_findings(items: list[dict[str, str]]) -> dict[str, dict[str, str]]:
@@ -379,14 +384,14 @@ def save_and_diff_scan(
         previous_snapshot = previous_snapshots[-1] if previous_snapshots else None
         diff = build_scan_diff(previous_snapshot, snapshot)
         if corrupted:
-            diff = {
-                "enabled": True,
-                "available": False,
-                "status": "corrupted",
-                "message": "Local scan history was corrupted and has been reset for this target.",
-            }
+            diff["status"] = "recovered" if previous_snapshot else "corrupted"
+            diff["history_warning"] = (
+                "Damaged history records were skipped and the original file was archived."
+            )
+            if previous_snapshot is None:
+                diff["message"] = diff["history_warning"] + " No usable previous scan was found."
 
-        _append_snapshot(snapshot_path, snapshot, replace_corrupted=corrupted)
+        _append_snapshot(snapshot_path, snapshot, previous_snapshots, replace_corrupted=corrupted)
     except OSError as exc:
         safe_log(LOGGER, logging.WARNING, "Failed to access local scan history at %s: %s", snapshot_path, exc)
         return {

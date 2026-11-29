@@ -4,6 +4,7 @@ import unittest
 from pathlib import Path
 from unittest.mock import patch
 
+from utils.atomic_write import write_atomic
 from utils.history import build_scan_diff, clear_scan_history, normalize_scan_snapshot, save_and_diff_scan
 from utils.reporter import export_to_html, export_to_json
 
@@ -339,6 +340,51 @@ class HistoryTests(unittest.TestCase):
         self.assertFalse(result["available"])
         self.assertEqual(result["status"], "corrupted")
         self.assertTrue(archived)
+
+    def test_recovers_previous_records_on_both_sides_of_corruption(self):
+        with tempfile.TemporaryDirectory() as temp_dir:
+            history_dir = Path(temp_dir)
+            payload = email_payload(risk_score=14)
+            first = save_and_diff_scan(payload, history_dir=history_dir)
+            snapshot_path = Path(first["snapshot_path"])
+            first_row = snapshot_path.read_bytes()
+            middle = normalize_scan_snapshot(email_payload(risk_score=30))
+            broken = first_row + b"invalid JSON\n" + json.dumps(middle).encode("utf-8") + b"\n{partial"
+            snapshot_path.write_bytes(broken)
+
+            result = save_and_diff_scan(payload, history_dir=history_dir)
+            rows = [json.loads(line) for line in snapshot_path.read_bytes().splitlines()]
+            archives = list(snapshot_path.parent.glob("*.corrupt-*.jsonl"))
+
+            self.assertEqual([row["risk"]["score"] for row in rows], [14, 30, 14])
+            self.assertEqual(len(archives), 1)
+            self.assertEqual(archives[0].read_bytes(), broken)
+        self.assertEqual(result["status"], "recovered")
+        self.assertTrue(result["available"])
+        self.assertEqual(result["previous"]["risk"]["score"], 30)
+
+    def test_failed_history_replace_leaves_original_readable(self):
+        with tempfile.TemporaryDirectory() as temp_dir:
+            history_dir = Path(temp_dir)
+            payload = email_payload(risk_score=14)
+            first = save_and_diff_scan(payload, history_dir=history_dir)
+            snapshot_path = Path(first["snapshot_path"])
+            original = snapshot_path.read_bytes() + b"{partial"
+            snapshot_path.write_bytes(original)
+
+            def fail_replacement(path, data):
+                if path == snapshot_path:
+                    raise OSError("disk full")
+                write_atomic(path, data)
+
+            with patch("utils.history.write_atomic", side_effect=fail_replacement):
+                failed = save_and_diff_scan(email_payload(risk_score=30), history_dir=history_dir)
+
+            self.assertEqual(failed["status"], "storage_error")
+            self.assertEqual(snapshot_path.read_bytes(), original)
+            retry = save_and_diff_scan(email_payload(risk_score=30), history_dir=history_dir)
+            self.assertEqual(retry["previous"]["risk"]["score"], 14)
+            self.assertEqual(len(snapshot_path.read_bytes().splitlines()), 2)
 
     def test_valid_json_with_invalid_snapshot_shape_is_corrupted(self):
         with tempfile.TemporaryDirectory() as temp_dir:
