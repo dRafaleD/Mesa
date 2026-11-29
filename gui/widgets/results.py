@@ -327,6 +327,15 @@ class ScanResultsMixin:
                   'detector': 'Doğrulama yöntemi', 'reason': 'Açıklama', 'unknown_cause': 'Belirsizlik nedeni'}
         lines = [str(result.get('platform') or result.get('service') or 'Kanıt kartı'), '']
         lines += [f'{label}: {card.get(key) or "—"}' for key, label in labels.items()]
+        origins = {'response': 'Gözlemlenen yanıt', 'public_record_link': 'Herkese açık kayıt bağlantısı',
+                   'unavailable': 'Kaynak yok'}
+        claims = {'candidate_only': 'Aday eşleşme', 'profile_presence_only': 'Profil varlığı',
+                  'public_record_only': 'Herkese açık kayıt', 'breach_listing_only': 'İhlal listesi kaydı',
+                  'none': 'Doğrulanmış iddia yok'}
+        lines += [
+            'Kaynak türü: ' + origins.get(str(card.get('source_type')), 'Belirtilmemiş'),
+            'Kanıt kapsamı: ' + claims.get(str(card.get('identity_claim')), 'Belirtilmemiş'),
+        ]
         lines += ['', 'KAYNAĞI GÖRÜLEBİLEN ALANLAR']
         for field in card.get('fields', []):
             lines.append(f"{field.get('field')}: {field.get('value')}\n  Kaynak alan: {field.get('source')}")

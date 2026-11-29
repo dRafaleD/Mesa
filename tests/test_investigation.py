@@ -102,7 +102,11 @@ class PublicEvidenceTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as directory:
             html, output = Path(directory) / 'report.html', Path(directory) / 'report.json'
             export_to_html(payload, str(html)); export_to_json(payload, str(output))
-            self.assertIn('Evidence cards', html.read_text(encoding='utf-8'))
+            report = html.read_text(encoding='utf-8')
+            self.assertIn('Evidence cards', report)
+            self.assertIn('Source type: Public record link', report)
+            self.assertIn('Claim: Profile presence only', report)
+            self.assertIn('Checked: Not recorded', report)
             self.assertNotIn('<script>alert(1)</script>', html.read_text(encoding='utf-8'))
             self.assertIn('evidence_card', json.loads(output.read_text(encoding='utf-8'))['osint_username']['results'][0])
 

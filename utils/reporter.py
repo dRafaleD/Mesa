@@ -50,6 +50,18 @@ def _render_evidence_cards(data):
     if isinstance(email, dict):
         records.extend(email.get('accounts', []))
         records.extend(email.get('breaches', []))
+    source_labels = {
+        'response': 'Observed response',
+        'public_record_link': 'Public record link',
+        'unavailable': 'Unavailable',
+    }
+    claim_labels = {
+        'candidate_only': 'Candidate only',
+        'profile_presence_only': 'Profile presence only',
+        'public_record_only': 'Public record only',
+        'breach_listing_only': 'Breach listing only',
+        'none': 'No verified claim',
+    }
     parts = []
     for result in records:
         if not isinstance(result, dict):
@@ -57,10 +69,13 @@ def _render_evidence_cards(data):
         card = result.get('evidence_card')
         if not isinstance(card, dict):
             continue
+        origin = source_labels.get(str(card.get('source_type')), 'Not recorded')
+        claim = claim_labels.get(str(card.get('identity_claim')), 'Not recorded')
+        checked_at = card.get('checked_at') or 'Not recorded'
         source = _link_cell(_safe_url(card.get('source_url', '')))
         fields = ''.join(f"<li>{_html(f.get('field', ''))}: {_html(f.get('value', ''))} — {_html(f.get('source', ''))}</li>" for f in card.get('fields', []))
         parts.append(f"<details><summary>{_html(result.get('platform') or result.get('service', ''))} · {_html(result.get('status', ''))}</summary>"
-                     f"<p>Checked: {_html(card.get('checked_at', ''))}<br>Source: {source}<br>Detector: {_html(card.get('detector', ''))}<br>Reason: {_html(card.get('reason', ''))}</p>"
+                     f"<p>Checked: {_html(checked_at)}<br>Source: {source}<br>Source type: {origin}<br>Claim: {claim}<br>Detector: {_html(card.get('detector', ''))}<br>Reason: {_html(card.get('reason', ''))}</p>"
                      f"<ul>{fields}</ul><pre>{_html(json.dumps(card.get('rules', []), ensure_ascii=False, indent=2))}</pre>"
                      f"<p>{_html(card.get('limitations', ''))}</p></details>")
     return '<section class="section"><h2>Evidence cards</h2>' + ''.join(parts) + '</section>' if parts else ''
