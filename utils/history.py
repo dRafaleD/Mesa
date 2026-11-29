@@ -68,18 +68,22 @@ def clear_scan_history(history_dir: Path | None = None) -> dict[str, Any]:
     failed = 0
     try:
         with _history_lock(root):
-            if snapshots_dir.exists():
-                for entry in snapshots_dir.iterdir():
-                    try:
-                        if entry.is_file() or entry.is_symlink():
-                            entry.unlink()
-                            removed += 1
-                        elif entry.is_dir():
-                            shutil.rmtree(entry)
-                            removed += 1
-                    except OSError as exc:
-                        failed += 1
-                        safe_log(LOGGER, logging.WARNING, "Failed to clear history entry at %s: %s", entry, exc)
+            try:
+                entries = list(snapshots_dir.iterdir())
+            except FileNotFoundError:
+                entries = []
+            for entry in entries:
+                try:
+                    if not entry.is_symlink() and entry.is_dir():
+                        shutil.rmtree(entry)
+                    else:
+                        entry.unlink()
+                    removed += 1
+                except FileNotFoundError:
+                    continue
+                except OSError as exc:
+                    failed += 1
+                    safe_log(LOGGER, logging.WARNING, "Failed to clear history entry at %s: %s", entry, exc)
     except OSError as exc:
         safe_log(LOGGER, logging.WARNING, "Failed to access history while clearing %s: %s", root, exc)
         return {"cleared": False, "removed_files": removed, "path": str(root)}

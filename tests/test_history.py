@@ -328,6 +328,27 @@ class HistoryTests(unittest.TestCase):
         self.assertTrue(result["cleared"])
         self.assertEqual(result["removed_files"], 1)
 
+    def test_history_clear_reports_partial_failure(self):
+        with tempfile.TemporaryDirectory() as temp_dir:
+            history_dir = Path(temp_dir)
+            blocked = Path(save_and_diff_scan(email_payload(), history_dir=history_dir)["snapshot_path"])
+            removable = blocked.with_name("older.jsonl")
+            removable.write_bytes(b"older backup")
+            unlink = Path.unlink
+
+            def unlink_unless_blocked(path):
+                if path == blocked:
+                    raise PermissionError("in use")
+                unlink(path)
+
+            with patch.object(Path, "unlink", unlink_unless_blocked):
+                result = clear_scan_history(history_dir)
+
+            self.assertEqual(result["removed_files"], 1)
+            self.assertFalse(result["cleared"])
+            self.assertTrue(blocked.exists())
+            self.assertFalse(removable.exists())
+
     def test_busy_history_rejects_writes_and_clear_until_lock_is_released(self):
         with tempfile.TemporaryDirectory() as temp_dir:
             history_dir = Path(temp_dir)

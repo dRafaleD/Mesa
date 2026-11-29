@@ -570,13 +570,14 @@ def main(argv=None) -> None:
     if args.clear_history:
         cleared = clear_scan_history()
         print_section("Scan History")
-        print_success(
-            f"Local scan history cleared: {cleared['removed_files']} items removed."
-        )
+        removed = cleared["removed_files"]
+        if cleared["cleared"]:
+            print_success(f"Local scan history cleared. Removed {removed} stored entries.")
+        else:
+            print_error(f"Could not fully clear local scan history. Removed {removed} stored entries.")
         if not any([args.email, args.username, args.domain, has_intelligence, args.validate_sites, args.search_dork, args.clean_shell, args.clean_browser, args.clean_system, args.clean_all, args.shred, args.schedule, args.setup_context]):
             console.print()
-            print_info("Operation complete.\n")
-            sys.exit(0)
+            sys.exit(0 if cleared["cleared"] else 1)
 
     report_data: dict[str, Any] = {}
     report_data["scan_profile"] = scan_profile

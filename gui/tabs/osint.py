@@ -144,9 +144,11 @@ class OsintTabMixin:
         except OSError as exc:
             self.print_to_terminal(f"  [-] ERROR: Could not clear local history: {exc}")
             return
-        self.print_to_terminal(
-            f"  [i] Local scan history cleared. Removed {result['removed_files']} stored entries."
-        )
+        removed = result["removed_files"]
+        if result["cleared"]:
+            self.print_to_terminal(f"  [i] Local scan history cleared. Removed {removed} stored entries.")
+        else:
+            self.print_to_terminal(f"  [-] Could not fully clear local scan history. Removed {removed} stored entries.")
 
     def start_platform_health_check(self):
         live = bool(self.health_live_var.get())
