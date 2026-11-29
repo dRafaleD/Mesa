@@ -340,6 +340,35 @@ class HistoryTests(unittest.TestCase):
         self.assertEqual(result["status"], "corrupted")
         self.assertTrue(archived)
 
+    def test_valid_json_with_invalid_snapshot_shape_is_corrupted(self):
+        with tempfile.TemporaryDirectory() as temp_dir:
+            history_dir = Path(temp_dir)
+            payload = email_payload()
+            first = save_and_diff_scan(payload, history_dir=history_dir)
+            snapshot_path = Path(first["snapshot_path"])
+            invalid = normalize_scan_snapshot(payload)
+            invalid["risk"] = {"score": None}
+            snapshot_path.write_text(json.dumps(invalid), encoding="utf-8")
+
+            result = save_and_diff_scan(payload, history_dir=history_dir)
+
+        self.assertEqual(result["status"], "corrupted")
+
+    def test_history_read_failure_does_not_overwrite_the_file(self):
+        with tempfile.TemporaryDirectory() as temp_dir:
+            history_dir = Path(temp_dir)
+            payload = email_payload()
+            first = save_and_diff_scan(payload, history_dir=history_dir)
+            snapshot_path = Path(first["snapshot_path"])
+            original = snapshot_path.read_bytes()
+
+            with patch("utils.history._read_snapshots", side_effect=PermissionError):
+                result = save_and_diff_scan(payload, history_dir=history_dir)
+
+            self.assertEqual(snapshot_path.read_bytes(), original)
+            self.assertFalse(list(snapshot_path.parent.glob("*.corrupt-*.jsonl")))
+        self.assertEqual(result["status"], "storage_error")
+
     def test_manual_unknown_and_errors_are_not_marked_resolved(self):
         with tempfile.TemporaryDirectory() as temp_dir:
             history_dir = Path(temp_dir)

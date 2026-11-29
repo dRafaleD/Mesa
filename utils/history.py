@@ -186,22 +186,34 @@ def normalize_scan_snapshot(data: dict[str, Any]) -> dict[str, Any]:
     }
 
 
-def _read_snapshots(snapshot_path: Path) -> tuple[list[dict[str, Any]], bool]:
-    if not snapshot_path.exists():
-        return [], False
+def _decode_snapshot(payload: bytes, scope_id: str) -> dict[str, Any]:
+    item = json.loads(payload.decode("utf-8"))
+    if not isinstance(item, dict) or item.get("scope_id") != scope_id:
+        raise ValueError("Snapshot is not an object for this scope")
+    if any(not isinstance(item.get(key), list) for key in ("findings", "breaches")):
+        raise ValueError("Invalid snapshot findings or breaches")
+    risk = item.get("risk")
+    if not isinstance(risk, dict) or type(risk.get("score")) is not int:
+        raise ValueError("Invalid snapshot risk score")
+    sources = item.get("breach_sources", {})
+    if not isinstance(sources, dict) or any(
+        not isinstance(value, list) or any(not isinstance(source, str) for source in value)
+        for value in sources.values()
+    ):
+        raise ValueError("Invalid snapshot breach sources")
+    return item
 
+
+def _read_snapshots(snapshot_path: Path) -> tuple[list[dict[str, Any]], bool]:
     snapshots: list[dict[str, Any]] = []
     try:
-        with open(snapshot_path, "r", encoding="utf-8") as file_obj:
-            for line in file_obj:
-                payload = line.strip()
-                if not payload:
-                    continue
-                item = json.loads(payload)
-                if not isinstance(item, dict):
-                    raise ValueError("Snapshot line must be a JSON object")
-                snapshots.append(item)
-    except (OSError, ValueError, json.JSONDecodeError):
+        with snapshot_path.open("rb") as stream:
+            for line in stream:
+                if line.strip():
+                    snapshots.append(_decode_snapshot(line, snapshot_path.stem))
+    except FileNotFoundError:
+        return [], False
+    except ValueError:
         return [], True
     return snapshots, False
 
@@ -362,26 +374,26 @@ def save_and_diff_scan(
 
     snapshot = normalize_scan_snapshot(data)
     snapshot_path = _snapshot_file(snapshot["scope_id"], history_dir)
-    previous_snapshots, corrupted = _read_snapshots(snapshot_path)
-    previous_snapshot = previous_snapshots[-1] if previous_snapshots else None
-    diff = build_scan_diff(previous_snapshot, snapshot)
-    if corrupted:
-        diff = {
-            "enabled": True,
-            "available": False,
-            "status": "corrupted",
-            "message": "Local scan history was corrupted and has been reset for this target.",
-        }
-
     try:
+        previous_snapshots, corrupted = _read_snapshots(snapshot_path)
+        previous_snapshot = previous_snapshots[-1] if previous_snapshots else None
+        diff = build_scan_diff(previous_snapshot, snapshot)
+        if corrupted:
+            diff = {
+                "enabled": True,
+                "available": False,
+                "status": "corrupted",
+                "message": "Local scan history was corrupted and has been reset for this target.",
+            }
+
         _append_snapshot(snapshot_path, snapshot, replace_corrupted=corrupted)
     except OSError as exc:
-        safe_log(LOGGER, logging.WARNING, "Failed to write local scan history at %s: %s", snapshot_path, exc)
+        safe_log(LOGGER, logging.WARNING, "Failed to access local scan history at %s: %s", snapshot_path, exc)
         return {
             "enabled": True,
             "available": False,
             "status": "storage_error",
-            "message": "Local scan history could not be written for this run.",
+            "message": "Local scan history could not be accessed for this run.",
             "snapshot_path": str(snapshot_path),
         }
     diff["enabled"] = True
