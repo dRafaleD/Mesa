@@ -10,7 +10,7 @@ from osint.intelligence import RESEARCH_MODES, normalize_target, research_public
 class IntelligenceTabMixin:
     def setup_intelligence_controls(self, parent):
         row = ctk.CTkFrame(parent, fg_color='transparent')
-        row.grid(row=4, column=0, columnspan=5, sticky='ew', padx=20, pady=(0, 10))
+        row.grid(row=4, column=0, sticky='ew', padx=16, pady=(0, 10))
         row.grid_columnconfigure(2, weight=1)
         self.intelligence_mode = ctk.CTkOptionMenu(row, values=list(RESEARCH_MODES.values()), width=235,
                                                    fg_color=CONTROL, button_color=BORDER)

@@ -1,7 +1,5 @@
 from __future__ import annotations
 
-from utils.branding import ACCENT, BORDER, CONTROL, FOREGROUND, HOVER, INK, MUTED, SURFACE
-
 import asyncio
 from tkinter import messagebox
 
@@ -14,6 +12,7 @@ from osint.username_checker import (
     USERNAME_REFERENCE_PLATFORMS,
     check_username_async,
 )
+from utils.branding import ACCENT, BORDER, BRIGHT, CONTROL, FOREGROUND, HOVER, INK, MUTED, SURFACE
 from utils.correlation import build_identity_correlation
 from utils.display import format_username_unknown_breakdown
 from utils.history import clear_scan_history, save_and_diff_scan
@@ -62,30 +61,61 @@ class OsintTabMixin:
         search = ctk.CTkFrame(tab, fg_color=SURFACE, corner_radius=12, border_width=1, border_color=BORDER)
         search.grid(row=0, column=0, sticky="ew")
         search.grid_columnconfigure(0, weight=1)
-        ctk.CTkLabel(search, text="Dijital izlerini keşfet", text_color=FOREGROUND, font=ctk.CTkFont(size=21, weight="bold")).grid(row=0, column=0, columnspan=2, sticky="w", padx=20, pady=(8, 4))
-        self.osint_entry = ctk.CTkEntry(search, placeholder_text="Kullanıcı adı, e-posta veya alan adı", height=36, font=self.font_ui, fg_color=INK, border_color=BORDER, corner_radius=8)
-        self.osint_entry.grid(row=2, column=0, sticky="ew", padx=(20, 10), pady=(0, 8))
-        self.btn_user = ctk.CTkButton(search, text="Kullanıcı adı ara", command=self.start_username_osint, height=36, width=150, font=self.font_ui, fg_color=FOREGROUND, hover_color=ACCENT, text_color=INK)
-        self.btn_user.grid(row=2, column=1, padx=(0, 10), pady=(0, 8))
-        self.btn_email = ctk.CTkButton(search, text="E-posta ara", command=self.start_email_osint, height=36, width=125, font=self.font_ui, fg_color=CONTROL, hover_color=HOVER)
-        self.btn_email.grid(row=2, column=2, padx=(0, 10), pady=(0, 8))
-        self.btn_dork = ctk.CTkButton(search, text="Arama bağlantıları", command=self.do_dork, height=36, width=140, fg_color=CONTROL, hover_color=HOVER)
-        self.btn_dork.grid(row=2, column=3, padx=(0, 20), pady=(0, 8))
-        self.btn_domain = ctk.CTkButton(search, text='Alan adı', command=self.start_domain_research, width=100, height=36, fg_color=CONTROL, hover_color=HOVER)
-        self.btn_domain.grid(row=2, column=4, padx=(0, 20), pady=(0, 8))
+        ctk.CTkLabel(
+            search, text="Dijital izlerini keşfet", text_color=FOREGROUND,
+            font=ctk.CTkFont(size=20, weight="bold"), height=25,
+        ).grid(row=0, column=0, sticky="w", padx=16, pady=(10, 4))
+        self.osint_entry = ctk.CTkEntry(
+            search, placeholder_text="Kullanıcı adı, e-posta veya alan adı", height=38,
+            font=self.font_ui, fg_color=INK, border_color=BORDER, corner_radius=8,
+        )
+        self.osint_entry.grid(row=1, column=0, sticky="ew", padx=16, pady=(0, 6))
+
+        actions = ctk.CTkFrame(search, fg_color="transparent")
+        actions.grid(row=2, column=0, sticky="ew", padx=16, pady=(0, 8))
+        buttons = (
+            ("btn_user", "Kullanıcı adı ara", self.start_username_osint),
+            ("btn_email", "E-posta ara", self.start_email_osint),
+            ("btn_domain", "Alan adı araştır", self.start_domain_research),
+            ("btn_dork", "Arama bağlantıları", self.do_dork),
+        )
+        for index, (attribute, label, command) in enumerate(buttons):
+            actions.grid_columnconfigure(index, weight=1, uniform="search-actions")
+            primary = index == 0
+            button = ctk.CTkButton(
+                actions, text=label, command=command, height=32, width=0,
+                fg_color=ACCENT if primary else CONTROL,
+                hover_color=BRIGHT if primary else HOVER,
+                text_color=INK if primary else FOREGROUND,
+            )
+            button.grid(row=0, column=index, sticky="ew", padx=(0, 6 if index < len(buttons) - 1 else 0))
+            setattr(self, attribute, button)
+
         settings = ctk.CTkFrame(search, fg_color="transparent")
-        settings.grid(row=3, column=0, columnspan=5, sticky="ew", padx=20, pady=(0, 8))
+        settings.grid(row=3, column=0, sticky="ew", padx=16, pady=(0, 6))
         settings.grid_columnconfigure(2, weight=1)
         self.lbl_profile = ctk.CTkLabel(settings, text="Tarama kapsamı", text_color=MUTED)
-        self.lbl_profile.grid(row=0, column=0, padx=(0, 10))
-        self.opt_profile = ctk.CTkOptionMenu(settings, values=list(PROFILE_ORDER), variable=self.profile_var, width=130, fg_color=CONTROL, button_color=BORDER, button_hover_color=HOVER)
+        self.lbl_profile.grid(row=0, column=0, padx=(0, 8))
+        self.opt_profile = ctk.CTkOptionMenu(
+            settings, values=list(PROFILE_ORDER), variable=self.profile_var, width=130,
+            fg_color=CONTROL, button_color=BORDER, button_hover_color=HOVER,
+        )
         self.opt_profile.grid(row=0, column=1)
-        self.discover_links_checkbox = ctk.CTkCheckBox(settings, text='Bağlantılardan keşfet', checkbox_width=18, checkbox_height=18, font=ctk.CTkFont(size=12), fg_color=ACCENT)
-        self.discover_links_checkbox.grid(row=0, column=2, padx=16, sticky='w')
-        self.chk_history = ctk.CTkCheckBox(settings, text="Yerel geçmişe kaydet", font=ctk.CTkFont(size=12), checkbox_width=18, checkbox_height=18, fg_color=ACCENT)
-        self.chk_history.grid(row=0, column=3, padx=16)
+        self.discover_links_checkbox = ctk.CTkCheckBox(
+            settings, text="Bağlantılardan keşfet", checkbox_width=16, checkbox_height=16,
+            font=ctk.CTkFont(size=12), fg_color=ACCENT,
+        )
+        self.discover_links_checkbox.grid(row=0, column=2, padx=10, sticky="w")
+        self.chk_history = ctk.CTkCheckBox(
+            settings, text="Yerel geçmişe kaydet", font=ctk.CTkFont(size=12),
+            checkbox_width=16, checkbox_height=16, fg_color=ACCENT,
+        )
+        self.chk_history.grid(row=0, column=3, padx=(0, 8))
         self.chk_history.select()
-        self.btn_clear_history = ctk.CTkButton(settings, text="Geçmişi temizle", command=self.clear_local_history, width=115, height=28, fg_color="transparent", border_width=1, border_color=BORDER, hover_color=BORDER, text_color=MUTED)
+        self.btn_clear_history = ctk.CTkButton(
+            settings, text="Geçmişi temizle", command=self.clear_local_history, width=115, height=28,
+            fg_color="transparent", border_width=1, border_color=BORDER, hover_color=BORDER, text_color=MUTED,
+        )
         self.btn_clear_history.grid(row=0, column=4)
         self.setup_intelligence_controls(search)
 
