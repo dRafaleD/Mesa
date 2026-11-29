@@ -83,13 +83,11 @@ class ScanResultsMixin:
             card = ctk.CTkFrame(cards, fg_color=SURFACE, corner_radius=10, border_width=1, border_color=BORDER)
             card.grid(row=0, column=index, sticky='ew',
                       padx=(0 if index == 0 else 4, 0 if index == len(metrics) - 1 else 4))
-            ctk.CTkLabel(card, text=title, height=16, text_color=MUTED).pack(
-                anchor='w', padx=12, pady=(6, 0),
-            )
             number = ctk.CTkLabel(
-                card, text='0', height=24, text_color=color, font=ctk.CTkFont(size=22, weight='bold'),
+                card, text='0', height=26, text_color=color, font=ctk.CTkFont(size=20, weight='bold'),
             )
-            number.pack(anchor='w', padx=12, pady=(0, 5))
+            number.pack(side='left', padx=(11, 7), pady=5)
+            ctk.CTkLabel(card, text=title, text_color=MUTED).pack(side='left', padx=(0, 8))
             self.result_counts[key] = number
 
         panel = ctk.CTkFrame(parent, fg_color=SURFACE, corner_radius=12, border_width=1, border_color=BORDER)

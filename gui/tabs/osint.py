@@ -64,15 +64,15 @@ class OsintTabMixin:
         ctk.CTkLabel(
             search, text="Dijital izlerini keşfet", text_color=FOREGROUND,
             font=ctk.CTkFont(size=20, weight="bold"), height=25,
-        ).grid(row=0, column=0, sticky="w", padx=16, pady=(10, 4))
+        ).grid(row=0, column=0, sticky="w", padx=16, pady=(8, 3))
         self.osint_entry = ctk.CTkEntry(
             search, placeholder_text="Kullanıcı adı, e-posta veya alan adı", height=38,
             font=self.font_ui, fg_color=INK, border_color=BORDER, corner_radius=8,
         )
-        self.osint_entry.grid(row=1, column=0, sticky="ew", padx=16, pady=(0, 6))
+        self.osint_entry.grid(row=1, column=0, sticky="ew", padx=16, pady=(0, 4))
 
         actions = ctk.CTkFrame(search, fg_color="transparent")
-        actions.grid(row=2, column=0, sticky="ew", padx=16, pady=(0, 8))
+        actions.grid(row=2, column=0, sticky="ew", padx=16, pady=(0, 5))
         buttons = (
             ("btn_user", "Kullanıcı adı ara", self.start_username_osint),
             ("btn_email", "E-posta ara", self.start_email_osint),
@@ -92,7 +92,7 @@ class OsintTabMixin:
             setattr(self, attribute, button)
 
         settings = ctk.CTkFrame(search, fg_color="transparent")
-        settings.grid(row=3, column=0, sticky="ew", padx=16, pady=(0, 6))
+        settings.grid(row=3, column=0, sticky="ew", padx=16, pady=(0, 4))
         settings.grid_columnconfigure(2, weight=1)
         self.lbl_profile = ctk.CTkLabel(settings, text="Tarama kapsamı", text_color=MUTED)
         self.lbl_profile.grid(row=0, column=0, padx=(0, 8))
