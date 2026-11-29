@@ -1,16 +1,15 @@
 """Complete, filterable scan results; rendered only on the Tk main thread."""
 from __future__ import annotations
 
-from utils.branding import ACCENT, BORDER, CONTROL, FOREGROUND, HOVER, INK, MUTED, SURFACE
-
 from collections import Counter
 import json
 import tkinter as tk
-from tkinter import ttk
+from tkinter import font as tkfont, ttk
 from urllib.parse import urlsplit
 import webbrowser
 
 from gui.widgets.common import ctk
+from utils.branding import ACCENT, BORDER, CONTROL, FOREGROUND, HOVER, INK, MUTED, SURFACE
 from utils.finding_reviews import search_text
 
 
@@ -72,15 +71,24 @@ class ScanResultsMixin:
         cards = ctk.CTkFrame(parent, fg_color='transparent')
         cards.grid(row=2, column=0, sticky='ew', pady=(8, 8))
         self.result_counts = {}
-        for index, (key, title, color) in enumerate((('Tümü', 'TOPLAM KONTROL', FOREGROUND),
-                ('Bulundu', 'BULUNDU', ACCENT), ('Bulunamadı', 'BULUNAMADI', MUTED),
-                ('Doğrulanamadı', 'DOĞRULANAMADI', '#f2bd70'))):
+        metrics = (
+            ('Tümü', 'Toplam kontrol', FOREGROUND),
+            ('Bulundu', 'Bulundu', ACCENT),
+            ('Bulunamadı', 'Bulunamadı', MUTED),
+            ('Doğrulanamadı', 'Doğrulanamadı', COLORS['Doğrulanamadı']),
+        )
+        for index, (key, title, color) in enumerate(metrics):
             cards.grid_columnconfigure(index, weight=1, uniform='stats')
-            card = ctk.CTkFrame(cards, fg_color=SURFACE, corner_radius=12, border_width=1, border_color=BORDER)
-            card.grid(row=0, column=index, sticky='ew', padx=(0 if index == 0 else 5, 0 if index == 3 else 5))
-            ctk.CTkLabel(card, text=title, height=20, text_color=MUTED, font=ctk.CTkFont(size=11, weight='bold')).pack(side='left', padx=(12, 4), pady=6)
-            number = ctk.CTkLabel(card, text='0', text_color=color, font=ctk.CTkFont(size=23, weight='bold'))
-            number.pack(side='right', padx=12, pady=6)
+            card = ctk.CTkFrame(cards, fg_color=SURFACE, corner_radius=10, border_width=1, border_color=BORDER)
+            card.grid(row=0, column=index, sticky='ew',
+                      padx=(0 if index == 0 else 4, 0 if index == len(metrics) - 1 else 4))
+            ctk.CTkLabel(card, text=title, height=16, text_color=MUTED).pack(
+                anchor='w', padx=12, pady=(6, 0),
+            )
+            number = ctk.CTkLabel(
+                card, text='0', height=24, text_color=color, font=ctk.CTkFont(size=22, weight='bold'),
+            )
+            number.pack(anchor='w', padx=12, pady=(0, 5))
             self.result_counts[key] = number
 
         panel = ctk.CTkFrame(parent, fg_color=SURFACE, corner_radius=12, border_width=1, border_color=BORDER)
@@ -91,7 +99,7 @@ class ScanResultsMixin:
         toolbar.grid(row=0, column=0, sticky='ew', padx=16, pady=(12, 8))
         toolbar.grid_columnconfigure(0, weight=1)
         ctk.CTkLabel(toolbar, text='Tarama sonuçları', font=ctk.CTkFont(size=16, weight='bold'), text_color=FOREGROUND).grid(row=0, column=0, sticky='w')
-        self.results_summary = ctk.CTkLabel(toolbar, text='Yeni bir arama başlatın', text_color=MUTED)
+        self.results_summary = ctk.CTkLabel(toolbar, text='', text_color=MUTED)
         self.results_summary.grid(row=0, column=1, padx=12)
         search = ctk.CTkEntry(toolbar, placeholder_text='Sonuçlarda ara…', width=180, height=30, fg_color=INK, border_color=BORDER)
         self.result_search = search
@@ -103,8 +111,11 @@ class ScanResultsMixin:
 
         style = ttk.Style(self)
         style.theme_use('clam')
-        style.configure('Mesa.Treeview', background=SURFACE, fieldbackground=SURFACE, foreground=FOREGROUND, borderwidth=0, rowheight=32, font=('Segoe UI', 11))
-        style.configure('Mesa.Treeview.Heading', background=CONTROL, foreground=FOREGROUND, relief='flat', font=('Segoe UI', 10, 'bold'))
+        font_family = tkfont.nametofont('TkDefaultFont', root=self).actual('family')
+        style.configure('Mesa.Treeview', background=SURFACE, fieldbackground=SURFACE, foreground=FOREGROUND,
+                        borderwidth=0, rowheight=29, font=(font_family, 10))
+        style.configure('Mesa.Treeview.Heading', background=CONTROL, foreground=FOREGROUND,
+                        relief='flat', padding=(8, 7), font=(font_family, 9, 'bold'))
         style.map('Mesa.Treeview', background=[('selected', HOVER)], foreground=[('selected', FOREGROUND)])
         holder = ctk.CTkFrame(panel, fg_color='transparent')
         holder.grid(row=2, column=0, sticky='nsew', padx=16)
@@ -118,12 +129,13 @@ class ScanResultsMixin:
         scroll = ctk.CTkScrollbar(holder, command=self.results_tree.yview)
         scroll.grid(row=0, column=1, sticky='ns')
         self.results_tree.configure(yscrollcommand=scroll.set)
+        self.results_tree.tag_configure('alternate', background=CONTROL)
         for group, color in COLORS.items():
             self.results_tree.tag_configure(group, foreground=color)
         self.results_tree.bind('<<TreeviewSelect>>', self._select_result)
         self.results_tree.bind('<Double-1>', lambda event: self._open_result())
         self.results_tree.bind('<Return>', lambda event: self._open_result())
-        self.empty_label = ctk.CTkLabel(holder, text='Henüz sonuç yok\nBir kullanıcı adı veya e-posta ile başlayın.', text_color=MUTED, font=ctk.CTkFont(size=14), fg_color=SURFACE)
+        self.empty_label = ctk.CTkLabel(holder, text='Henüz sonuç yok\nBir hedef girip bir arama türü seçin.', text_color=MUTED, font=ctk.CTkFont(size=14), fg_color=SURFACE)
         self.empty_label.place(relx=.5, rely=.55, anchor='center')
 
         footer = ctk.CTkFrame(panel, fg_color='transparent')
@@ -236,9 +248,14 @@ class ScanResultsMixin:
         if children:
             self.results_tree.delete(*children)
         visible = {id(row) for row in rows}
+        visible_index = 0
         for index, row in enumerate(self._result_rows):
             if id(row) in visible:
-                self.results_tree.insert('', 'end', iid=str(index), values=(row['site'], row['group'], row['detail']), tags=(row['group'],))
+                tags = (row['group'], 'alternate') if visible_index % 2 else (row['group'],)
+                self.results_tree.insert(
+                    '', 'end', iid=str(index), values=(row['site'], row['group'], row['detail']), tags=tags,
+                )
+                visible_index += 1
         if selected_index and self.results_tree.exists(selected_index):
             self.results_tree.selection_set(selected_index)
         else:
@@ -249,11 +266,11 @@ class ScanResultsMixin:
         counts = Counter(row['group'] for row in self._result_rows)
         for group, label in self.result_counts.items():
             label.configure(text=str(len(self._result_rows) if group == 'Tümü' else counts[group]))
-        self.results_summary.configure(text=f'{len(rows)} / {len(self._result_rows)} sonuç gösteriliyor')
+        self.results_summary.configure(text=f'{len(rows)} / {len(self._result_rows)} sonuç' if self._result_rows else '')
         if rows:
             self.empty_label.place_forget()
         else:
-            self.empty_label.configure(text='Eşleşen sonuç yok' if self._result_rows else 'Henüz sonuç yok\nBir kullanıcı adı veya e-posta ile başlayın.')
+            self.empty_label.configure(text='Eşleşen sonuç yok\nAramayı veya durum filtresini değiştirin.' if self._result_rows else 'Henüz sonuç yok\nBir hedef girip bir arama türü seçin.')
             self.empty_label.place(relx=.5, rely=.55, anchor='center')
 
     def _search_results(self):
