@@ -143,7 +143,10 @@ class HistoryTests(unittest.TestCase):
             )
             result = save_and_diff_scan(
                 email_payload(
-                    accounts=[{"service": "Gravatar", "status": "FOUND", "found": True}],
+                    accounts=[
+                        {"service": "Gravatar", "status": "FOUND", "found": True},
+                        {"service": "GitHub", "status": "NOT_FOUND", "found": False},
+                    ],
                     risk_score=10,
                     risk_level="LOW",
                 ),
@@ -152,6 +155,23 @@ class HistoryTests(unittest.TestCase):
 
         self.assertEqual(len(result["resolved_findings"]), 1)
         self.assertEqual(result["resolved_findings"][0]["label"], "GitHub")
+
+    def test_unavailable_or_skipped_checks_do_not_resolve_prior_findings(self):
+        previous = normalize_scan_snapshot(username_payload(results=[
+            {"platform": name, "status": "found", "found": True}
+            for name in ("Reddit", "GitHub", "GitLab")
+        ]))
+        current = normalize_scan_snapshot(username_payload(results=[
+            {"platform": "Reddit", "status": "not_found"},
+            {"platform": "GITHUB", "status": "not_found"},
+            {"platform": "github", "status": "error"},
+        ]))
+
+        result = build_scan_diff(previous, current)
+
+        self.assertEqual([r["label"] for r in result["resolved_findings"]], ["Reddit"])
+        self.assertEqual({r["label"]: r["current_status"] for r in result["unverified_findings"]},
+                         {"GitHub": "ERROR", "GitLab": "NOT_CHECKED"})
 
     def test_unchanged_finding_is_detected(self):
         with tempfile.TemporaryDirectory() as temp_dir:

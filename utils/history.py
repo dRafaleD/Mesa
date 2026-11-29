@@ -75,9 +75,18 @@ def _record_finding(records, category, label, status):
         records[key] = {"key": key, "label": label.strip(), "category": category, "status": status}
 
 
-def _normalize_findings(data: dict[str, Any]) -> tuple[list[dict[str, str]], list[dict[str, str]]]:
+def _record_check(checks: dict[str, str], category: str, label: Any, status: str) -> None:
+    if not isinstance(label, str) or not label.strip():
+        return
+    key = _finding_key(category, label)
+    if key not in checks or checks[key] == "NOT_FOUND":
+        checks[key] = status or "UNKNOWN"
+
+
+def _normalize_findings(data: dict[str, Any]):
     findings: dict[str, dict[str, str]] = {}
     breaches: dict[str, dict[str, str]] = {}
+    checks: dict[str, str] = {}
 
     email_data = data.get("osint_email")
     if isinstance(email_data, dict):
@@ -87,6 +96,7 @@ def _normalize_findings(data: dict[str, Any]) -> tuple[list[dict[str, str]], lis
             if not isinstance(item, dict):
                 continue
             status = str(item.get("status", "")).upper()
+            _record_check(checks, "email_account", item.get("service"), status)
             if status in {"FOUND", "POSSIBLE"}:
                 _record_finding(findings, "email_account", item.get("service"), status)
 
@@ -102,21 +112,23 @@ def _normalize_findings(data: dict[str, Any]) -> tuple[list[dict[str, str]], lis
     username_data = data.get("osint_username")
     if isinstance(username_data, dict):
         for item in username_data.get("results", []):
-            if not isinstance(item, dict) or not item.get("found"):
+            if not isinstance(item, dict):
                 continue
-            if str(item.get("status", "")).upper() not in {"", "FOUND"}:
-                continue
-            status = "UNRELIABLE" if item.get("reliability") == "unreliable" else "FOUND"
-            _record_finding(findings, "username_profile", item.get("platform"), status)
+            status = str(item.get("status", "")).upper()
+            if item.get("found") and status in {"", "FOUND"}:
+                status = "UNRELIABLE" if item.get("reliability") == "unreliable" else "FOUND"
+                _record_finding(findings, "username_profile", item.get("platform"), status)
+            _record_check(checks, "username_profile", item.get("platform"), status)
 
     return (
         sorted(findings.values(), key=lambda item: item["key"]),
         sorted(breaches.values(), key=lambda item: item["key"]),
+        checks,
     )
 
 
 def normalize_scan_snapshot(data: dict[str, Any]) -> dict[str, Any]:
-    findings, breaches = _normalize_findings(data)
+    findings, breaches, checks = _normalize_findings(data)
     scope_parts: list[str] = []
     profile = normalize_scan_profile(
         data.get("scan_profile", data.get("profile", DEFAULT_SCAN_PROFILE))
@@ -139,6 +151,7 @@ def normalize_scan_snapshot(data: dict[str, Any]) -> dict[str, Any]:
         "scope": sorted(scope_parts),
         "scope_id": scope_id,
         "findings": findings,
+        "finding_checks": checks,
         "breaches": breaches,
         "risk": {
             "score": int(risk.get("score", 0)),
@@ -223,10 +236,19 @@ def build_scan_diff(
             "message": "No previous matching scan in local history.",
         }
 
-    new_findings, resolved_findings, unchanged_findings, changed_findings = _diff_entries(
+    new_findings, missing_findings, unchanged_findings, changed_findings = _diff_entries(
         list(previous_snapshot.get("findings", [])),
         list(current_snapshot.get("findings", [])),
     )
+    resolved_findings, unverified_findings = [], []
+    checks = current_snapshot.get("finding_checks", {})
+    for item in missing_findings:
+        status = checks.get(item["key"], "NOT_CHECKED")
+        if status == "NOT_FOUND":
+            resolved_findings.append(item)
+        else:
+            unverified_findings.append({**item, "current_status": status})
+
     new_breaches, removed_breaches, unchanged_breaches, _ = _diff_entries(
         list(previous_snapshot.get("breaches", [])),
         list(current_snapshot.get("breaches", [])),
@@ -267,6 +289,7 @@ def build_scan_diff(
         },
         "new_findings": new_findings,
         "resolved_findings": resolved_findings,
+        "unverified_findings": unverified_findings,
         "unchanged_findings": unchanged_findings,
         "changed_findings": changed_findings,
         "new_breaches": new_breaches,
