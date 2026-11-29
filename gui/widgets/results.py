@@ -11,6 +11,7 @@ import webbrowser
 from gui.widgets.common import ctk
 from utils.branding import ACCENT, BORDER, CONTROL, FOREGROUND, HOVER, INK, MUTED, SURFACE
 from utils.finding_reviews import search_text
+from utils.research import result_key
 
 
 STATUS_GROUPS = {
@@ -164,6 +165,10 @@ class ScanResultsMixin:
         self._result_rows = []
         self._raw_results = []
         self._result_index = {}
+        selection = self.results_tree.selection()
+        if selection:
+            self.results_tree.selection_remove(*selection)
+        self._select_result()
         self._scan_history_enabled = bool(self.chk_history.get())
         self._discover_links_enabled = bool(self.discover_links_checkbox.get())
         self.discover_links_checkbox.configure(state='disabled')
@@ -192,7 +197,6 @@ class ScanResultsMixin:
         if not self._scan_active:
             return
         row = result_row(result)
-        from utils.research import result_key
         key = result_key(result)
         if key in self._result_index:
             self._result_rows[self._result_index[key]] = row
@@ -211,6 +215,8 @@ class ScanResultsMixin:
             self.after(80, self._flush_result_render)
 
     def _complete_scan_results(self, results):
+        index = self._selected_index()
+        selected_key = result_key(self._raw_results[index]) if index is not None else None
         self._raw_results = list(results)
         self._result_rows = [result_row(result) for result in results]
         self._scan_active = False
@@ -220,7 +226,13 @@ class ScanResultsMixin:
         stopped = self.__dict__.get('_scan_control') is not None and self._scan_control.stopped.is_set()
         self.scan_status.configure(text=f'{"Tarama durduruldu" if stopped else "Tarama tamamlandı"} · {len(results)} sonuç', text_color='#f2bd70' if stopped else ACCENT)
         self._record_research_scan(results)
-        self._render_results()
+        if index is not None:
+            self.results_tree.selection_remove(str(index))
+        selected = next(
+            (str(i) for i, row in enumerate(self._raw_results) if result_key(row) == selected_key),
+            None,
+        ) if selected_key is not None else None
+        self._render_results(selected_index=selected)
 
     def _release_scan_results(self):
         if self.__dict__.get('_scan_control') is not None:
@@ -240,10 +252,11 @@ class ScanResultsMixin:
         for button in (self.btn_user, self.btn_email):
             button.configure(state='normal')
 
-    def _render_results(self):
+    def _render_results(self, *, selected_index=None):
         rows = filter_rows(self._result_rows, self.result_filter.get(), self.result_query.get())
-        selected = self.results_tree.selection()
-        selected_index = selected[0] if selected else None
+        if selected_index is None:
+            selected = self.results_tree.selection()
+            selected_index = selected[0] if selected else None
         children = self.results_tree.get_children()
         if children:
             self.results_tree.delete(*children)
@@ -258,11 +271,7 @@ class ScanResultsMixin:
                 visible_index += 1
         if selected_index and self.results_tree.exists(selected_index):
             self.results_tree.selection_set(selected_index)
-        else:
-            self.result_detail.configure(text='Bir satır seçerek ayrıntıları görüntüleyin.')
-            self.open_result_button.configure(state='disabled')
-            self.copy_result_button.configure(state='disabled')
-            self.evidence_button.configure(state='disabled')
+        self._select_result()
         counts = Counter(row['group'] for row in self._result_rows)
         for group, label in self.result_counts.items():
             label.configure(text=str(len(self._result_rows) if group == 'Tümü' else counts[group]))
@@ -277,9 +286,14 @@ class ScanResultsMixin:
         self.result_query.set(self.result_search.get())
         self._render_results()
 
-    def _selected_result(self):
+    def _selected_index(self):
         selected = self.results_tree.selection()
-        return self._result_rows[int(selected[0])] if selected else None
+        index = int(selected[0]) if selected else None
+        return index if index is not None and 0 <= index < len(self._result_rows) else None
+
+    def _selected_result(self):
+        index = self._selected_index()
+        return self._result_rows[index] if index is not None else None
 
     def _select_result(self, event=None):
         row = self._selected_result()
@@ -289,6 +303,11 @@ class ScanResultsMixin:
             self.open_result_button.configure(state=state)
             self.copy_result_button.configure(state=state)
             self.evidence_button.configure(state='normal')
+        else:
+            self.result_detail.configure(text='Bir satır seçerek ayrıntıları görüntüleyin.')
+            self.open_result_button.configure(state='disabled')
+            self.copy_result_button.configure(state='disabled')
+            self.evidence_button.configure(state='disabled')
 
     def _show_document(self, title, text):
         window = ctk.CTkToplevel(self)

@@ -27,6 +27,41 @@ class ResultListTests(unittest.TestCase):
         self.assertEqual(filter_rows(rows, 'Bulundu', 'gitlab'), [])
         self.assertEqual(filter_rows(rows, query='Yanıt süresi'), [rows[1]])
 
+    def test_final_results_keep_selection_by_finding_after_reordering(self):
+        from test_gui_memory import GuiMemoryTests
+        app = GuiMemoryTests().make_app()
+        github = {'platform': 'GitHub', 'status': 'found'}
+        gitlab = {'platform': 'GitLab', 'status': 'unknown'}
+        app._raw_results = [gitlab, github]
+        app._result_rows = [result_row(row) for row in app._raw_results]
+        app.results_tree = Mock()
+        app.results_tree.selection.return_value = ('1',)
+        app.scan_progress = Mock()
+        app.scan_status = Mock()
+        app._record_research_scan = Mock()
+        app._render_results = Mock()
+
+        app._complete_scan_results([github, gitlab])
+
+        app.results_tree.selection_remove.assert_called_once_with('1')
+        app._render_results.assert_called_once_with(selected_index='0')
+
+    def test_missing_result_selection_disables_actions(self):
+        from test_gui_memory import GuiMemoryTests
+        app = GuiMemoryTests().make_app()
+        app._result_rows = []
+        app.results_tree = Mock()
+        app.results_tree.selection.return_value = ('7',)
+        app.result_detail = Mock()
+        app.open_result_button = Mock()
+        app.copy_result_button = Mock()
+        app.evidence_button = Mock()
+
+        app._select_result()
+
+        for button in (app.open_result_button, app.copy_result_button, app.evidence_button):
+            button.configure.assert_called_once_with(state='disabled')
+
     def test_profile_links_reject_unsafe_schemes_and_credentials(self):
         for url in ('javascript:alert(1)', 'file:///C:/private', 'https://name:pass@example.com', 'http://', 'https://[bad'):
             self.assertFalse(public_link(url))
