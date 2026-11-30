@@ -4,7 +4,7 @@ import tempfile
 import unittest
 from contextlib import redirect_stdout
 from pathlib import Path
-from unittest.mock import patch
+from unittest.mock import Mock, patch
 
 import main
 
@@ -28,6 +28,7 @@ class AssetInventoryTests(unittest.TestCase):
         result = reconcile_inventory(inventory, report)
         self.assertEqual(result["counts"], {"listed_observed": 2, "listed_unobserved": 1, "record_only": 1})
         self.assertEqual(result["coverage"]["ignored_certificate_names"], 3)
+        self.assertEqual(result["coverage"]["dns_address_status"], {"A": "FOUND", "AAAA": "NOT_RECORDED"})
         rows = {row["host"]: row for row in result["assets"]}
         self.assertEqual(rows["gone.example.org"]["evidence"], [])
         self.assertEqual(rows["new.example.org"]["evidence"][0]["kind"], "certificate_log")
@@ -84,3 +85,19 @@ class AssetInventoryTests(unittest.TestCase):
             self.assertIn("app.example.org", html)
             self.assertNotIn("javascript:", html)
             self.assertNotIn("<script>fixture", html)
+
+    def test_desktop_uses_report_files_and_handles_cancellation(self):
+        from gui.tabs.research import ResearchTabMixin
+
+        window = Mock()
+        with patch("gui.tabs.research.filedialog.askopenfilename", return_value=""), \
+             patch("gui.tabs.research.compare_inventory_files") as compare:
+            ResearchTabMixin._compare_asset_inventory(window)
+            compare.assert_not_called()
+        inventory = {"domain": "example.org", "assets": ["app.example.org"]}
+        result = reconcile_inventory(inventory, make_report(["app.example.org"]))
+        with patch("gui.tabs.research.filedialog.askopenfilename", side_effect=["inventory.json", "domain.json"]), \
+             patch("gui.tabs.research.compare_inventory_files", return_value=result) as compare:
+            ResearchTabMixin._compare_asset_inventory(window)
+        compare.assert_called_once_with(Path("inventory.json"), Path("domain.json"))
+        self.assertIn("app.example.org", window._show_document.call_args.args[1])

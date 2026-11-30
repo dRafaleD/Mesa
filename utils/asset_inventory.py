@@ -81,9 +81,18 @@ def reconcile_inventory(inventory: dict, report: dict) -> dict:
 
     sources: dict[str, list[dict]] = {}
     dns = domain_report.get("dns")
+    address_coverage = {}
     for kind, version in (("A", 4), ("AAAA", 6)):
         row = dns.get(kind) if isinstance(dns, dict) else None
-        if isinstance(row, dict) and _dns_address_observed(row, version):
+        if not isinstance(row, dict):
+            address_coverage[kind] = "NOT_RECORDED"
+            continue
+        observed = _dns_address_observed(row, version)
+        row_status = row.get("status")
+        if not observed and row_status not in ("NO_RECORDS", "DOMAIN_NOT_FOUND"):
+            row_status = "UNKNOWN"
+        address_coverage[kind] = row_status
+        if observed:
             sources.setdefault(scope, []).append({
                 "kind": "dns_" + kind.lower(),
                 "url": public_url(row.get("source_url")),
@@ -135,7 +144,8 @@ def reconcile_inventory(inventory: dict, report: dict) -> dict:
         "schema_version": 1,
         "domain": scope,
         "source_checked_at": checked_at,
-        "coverage": {"certificate_log_status": status, "certificate_log_truncated": truncated,
+        "coverage": {"dns_address_status": address_coverage, "certificate_log_status": status,
+                     "certificate_log_truncated": truncated,
                      "ignored_certificate_names": ignored},
         "counts": counts,
         "assets": rows,
@@ -175,6 +185,8 @@ def inventory_summary_lines(result: dict) -> list[str]:
         message("Domain: {domain}", "Alan adı: {domain}", domain=result["domain"]),
         message("Evidence date: {date}", "Kanıt tarihi: {date}",
                 date=result["source_checked_at"] or message("Unavailable", "Bilinmiyor")),
+        message("DNS address record status: {statuses}", "DNS adres kayıtlarının durumu: {statuses}",
+                statuses=", ".join(f"{kind} {status}" for kind, status in coverage["dns_address_status"].items())),
         message("Certificate log status: {status}", "Sertifika kaynağı durumu: {status}",
                 status=coverage["certificate_log_status"]),
     ]

@@ -12,6 +12,7 @@ from tkinter import filedialog, messagebox
 
 from gui.widgets.common import ctk
 from gui.widgets.reviews import FindingReviewMixin
+from utils.asset_inventory import compare_inventory_files, inventory_text
 from utils.research import new_case, load_case, save_case, record_scan, graph_for_scan, result_key
 
 
@@ -50,6 +51,10 @@ class ResearchTabMixin(FindingReviewMixin):
         self.case_scan_menu.pack(side='left')
         for label, command in [(message('Resume pending', 'Kalanı sürdür'), lambda: self._retry_scan(False)), (message('Retry failed checks', 'Başarısızları dene'), lambda: self._retry_scan(True))]:
             ctk.CTkButton(row, text=label, width=140, command=command, fg_color=CONTROL).pack(side='right', padx=4)
+        ctk.CTkButton(
+            row, text=message("Compare inventory", "Envanteri karşılaştır"),
+            command=self._compare_asset_inventory, width=150, fg_color=CONTROL,
+        ).pack(side="right", padx=4)
         self.research_tabs = ctk.CTkTabview(tab, fg_color=SURFACE)
         self.research_tabs.pack(fill='both', expand=True)
         for name in (message('Finding review', 'Bulgu inceleme'), message('Relationship map', 'İlişki haritası'), message('Changes', 'Değişiklikler'), message('Timeline', 'Zaman çizelgesi'), message('Scan control', 'Tarama kontrolü')):
@@ -72,6 +77,27 @@ class ResearchTabMixin(FindingReviewMixin):
         self._graph = {'nodes': [], 'edges': []}
         self._refresh_case_menu()
         self.after(300, self._tick_scan_control)
+
+    def _compare_asset_inventory(self):
+        title = message("Asset inventory comparison", "Varlık envanteri karşılaştırması")
+        inventory_path = filedialog.askopenfilename(
+            parent=self, title=message("Choose inventory JSON", "Envanter JSON dosyasını seçin"),
+            filetypes=[("JSON", "*.json")],
+        )
+        if not inventory_path:
+            return
+        report_path = filedialog.askopenfilename(
+            parent=self, title=message("Choose Mesa domain report JSON", "Mesa alan adı JSON raporunu seçin"),
+            filetypes=[("JSON", "*.json")],
+        )
+        if not report_path:
+            return
+        try:
+            result = compare_inventory_files(Path(inventory_path), Path(report_path))
+        except (OSError, ValueError) as exc:
+            messagebox.showerror(title, str(exc), parent=self)
+            return
+        self._show_document(title, inventory_text(result))
 
     def _set_box(self, box, text):
         box.configure(state='normal')
