@@ -5,8 +5,11 @@ import unittest
 from contextlib import redirect_stderr, redirect_stdout
 from copy import deepcopy
 from pathlib import Path
+from unittest.mock import Mock
 
 import main
+from gui.tabs.research import ResearchTabMixin
+from utils.language import using_language
 from utils.case_compare import compare_case_scans
 from utils.research import new_case, record_scan, save_case
 
@@ -48,3 +51,17 @@ class CaseCompareTests(unittest.TestCase):
             with redirect_stderr(io.StringIO()), self.assertRaises(SystemExit) as exit_code:
                 main.main(["case-compare", str(path), "1", "2"])
             self.assertEqual(exit_code.exception.code, 2)
+
+    def test_desktop_baseline_excludes_other_targets_and_shows_selected_pair(self):
+        window = Mock(_case=self.case)
+        window._case_scan_labels = dict(zip(("one", "two", "three"), self.case["scans"]))
+        window.case_scan_menu.get.return_value = "three"
+        window.case_baseline.get.return_value = "one"
+        ResearchTabMixin._refresh_case_baselines(window, self.case["scans"][2])
+        window.case_baseline.configure.assert_called_once_with(values=["one"], state="normal")
+        with using_language("tr"):
+            ResearchTabMixin._compare_selected_scans(window)
+        title, report = window._show_document.call_args.args
+        self.assertEqual(title, "Tarama karşılaştırması")
+        self.assertIn("Tarama #1 → #3", report)
+        self.assertIn("Kapsam dışı: Example|", report)

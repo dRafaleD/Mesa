@@ -14,6 +14,7 @@ from gui.widgets.common import ctk
 from gui.widgets.reviews import FindingReviewMixin
 from utils.asset_inventory import compare_inventory_files, inventory_text
 from utils.case_check import case_check_text, check_case
+from utils.case_compare import case_comparison_text, compare_case_scans
 from utils.research import new_case, load_case, save_case, record_scan, graph_for_scan, result_key
 
 
@@ -74,7 +75,18 @@ class ResearchTabMixin(FindingReviewMixin):
         self.graph_canvas = tk.Canvas(mapping, background=SURFACE, highlightthickness=0, height=180)
         self.graph_canvas.pack(fill='both', expand=True)
         self.graph_canvas.bind('<Configure>', lambda _: self._draw_graph())
-        self.diff_box = ctk.CTkTextbox(self.research_tabs.tab(message('Changes', 'Değişiklikler')), wrap='word', fg_color=SURFACE)
+        changes = self.research_tabs.tab(message('Changes', 'Değişiklikler'))
+        comparison = ctk.CTkFrame(changes, fg_color="transparent")
+        comparison.pack(fill="x", pady=(0, 5))
+        ctk.CTkLabel(comparison, text=message("Baseline scan", "Referans tarama")).pack(side="left", padx=5)
+        self.case_baseline = ctk.CTkOptionMenu(comparison, values=[""], width=290)
+        self.case_baseline.pack(side="left", padx=5)
+        self.case_compare_button = ctk.CTkButton(
+            comparison, text=message("Compare scans", "Taramaları karşılaştır"),
+            command=self._compare_selected_scans, width=155, fg_color=CONTROL,
+        )
+        self.case_compare_button.pack(side="left", padx=5)
+        self.diff_box = ctk.CTkTextbox(changes, wrap='word', fg_color=SURFACE)
         self.diff_box.pack(fill='both', expand=True)
         self.control_box = ctk.CTkTextbox(self.research_tabs.tab(message('Scan control', 'Tarama kontrolü')), wrap='word', fg_color=SURFACE)
         self.control_box.pack(fill='both', expand=True)
@@ -169,8 +181,39 @@ class ResearchTabMixin(FindingReviewMixin):
         self.case_scan_menu.set(values[-1])
         self._render_case_scan()
 
+    def _refresh_case_baselines(self, scan):
+        selected = self.case_scan_menu.get()
+        self._case_baseline_numbers = {}
+        for number, (label, candidate) in enumerate(self._case_scan_labels.items(), start=1):
+            if label == selected:
+                self._case_comparison_after = number
+                break
+            if scan and (candidate["kind"], candidate["target"]) == (scan["kind"], scan["target"]):
+                self._case_baseline_numbers[label] = number
+        labels = list(self._case_baseline_numbers)
+        current = self.case_baseline.get()
+        values = labels or [message("No matching earlier scan", "Eşleşen önceki tarama yok")]
+        state = "normal" if labels else "disabled"
+        self.case_baseline.configure(values=values, state=state)
+        self.case_baseline.set(current if current in labels else values[-1])
+        self.case_compare_button.configure(state=state)
+
+    def _compare_selected_scans(self):
+        title = message("Scan comparison", "Tarama karşılaştırması")
+        before = self._case_baseline_numbers.get(self.case_baseline.get())
+        if before is None:
+            return
+        try:
+            result = compare_case_scans(self._case, before, self._case_comparison_after)
+        except (TypeError, ValueError) as exc:
+            messagebox.showerror(title, str(exc), parent=self)
+            return
+        self._show_document(title, case_comparison_text(result))
+
     def _render_case_scan(self):
         scan = self._selected_case_scan()
+        if self.__dict__.get('case_baseline') is not None:
+            self._refresh_case_baselines(scan)
         self._graph = graph_for_scan(scan, self._case['decisions'])
         self._graph_labels = {f'{node["label"]} · {node["id"]}': node['id'] for node in self._graph['nodes']}
         values = list(self._graph_labels) or [message('Select a profile', 'Profil seçin')]
