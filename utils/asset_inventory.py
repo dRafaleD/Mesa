@@ -1,5 +1,7 @@
 """Offline reconciliation of an asset inventory and a saved Mesa domain report."""
 
+import csv
+import io
 import ipaddress
 import json
 from datetime import datetime
@@ -10,20 +12,25 @@ from utils.language import message
 from utils.public_data import public_url
 
 
-MAX_JSON_BYTES = 2 * 1024 * 1024
+MAX_INPUT_BYTES = 2 * 1024 * 1024
 MAX_ASSETS = 2000
 
 
-def _read_object(path: Path) -> dict:
+def _read_limited(path: Path) -> bytes:
     if not path.is_file():
-        raise ValueError(message("Choose a readable JSON file.", "Okunabilir bir JSON dosyası seçin."))
+        raise ValueError(message("Choose a readable file.", "Okunabilir bir dosya seçin."))
     try:
         with path.open("rb") as stream:
-            raw = stream.read(MAX_JSON_BYTES + 1)
+            raw = stream.read(MAX_INPUT_BYTES + 1)
     except OSError as exc:
-        raise ValueError(message("Could not read the JSON file.", "JSON dosyası okunamadı.")) from exc
-    if len(raw) > MAX_JSON_BYTES:
-        raise ValueError(message("The JSON file exceeds 2 MiB.", "JSON dosyası 2 MiB sınırını aşıyor."))
+        raise ValueError(message("Could not read the file.", "Dosya okunamadı.")) from exc
+    if len(raw) > MAX_INPUT_BYTES:
+        raise ValueError(message("The file exceeds 2 MiB.", "Dosya 2 MiB sınırını aşıyor."))
+    return raw
+
+
+def _read_object(path: Path) -> dict:
+    raw = _read_limited(path)
     try:
         value = json.loads(raw)
     except (ValueError, RecursionError) as exc:
@@ -31,6 +38,36 @@ def _read_object(path: Path) -> dict:
     if not isinstance(value, dict):
         raise ValueError(message("The JSON root must be an object.", "JSON kökü bir nesne olmalıdır."))
     return value
+
+
+def _read_inventory_csv(path: Path) -> dict:
+    raw = _read_limited(path)
+    invalid = message(
+        "Use a UTF-8 CSV with domain,hostname columns and one domain.",
+        "domain,hostname sütunlarını ve tek alan adını içeren bir UTF-8 CSV kullanın.",
+    )
+    scope = None
+    hosts = []
+    try:
+        rows = csv.reader(io.StringIO(raw.decode("utf-8-sig"), newline=""), strict=True)
+        header = next(rows, [])
+        if [column.strip().casefold() for column in header] != ["domain", "hostname"]:
+            raise ValueError(invalid)
+        for row in rows:
+            if not row:
+                continue
+            if len(row) != 2 or len(hosts) >= MAX_ASSETS:
+                raise ValueError(invalid)
+            domain = normalize_domain(row[0])
+            if scope is not None and domain != scope:
+                raise ValueError(invalid)
+            scope = domain
+            hosts.append(row[1])
+    except (csv.Error, UnicodeError) as exc:
+        raise ValueError(invalid) from exc
+    if scope is None:
+        raise ValueError(invalid)
+    return {"domain": scope, "assets": hosts}
 
 
 def _in_scope(host: str, domain: str) -> bool:
@@ -105,7 +142,7 @@ def reconcile_inventory(inventory: dict, report: dict) -> dict:
     status = ct.get("status")
     if status not in ("FOUND", "NO_RECORDS", "UNKNOWN", "NOT_REQUESTED"):
         status = "NOT_RECORDED"
-    if status == "FOUND" and not isinstance(names, list):
+    if status == "FOUND" and (not isinstance(names, list) or not names):
         status = "UNKNOWN"
     truncated = ct.get("truncated") is True
     ignored = 0
@@ -153,7 +190,9 @@ def reconcile_inventory(inventory: dict, report: dict) -> dict:
 
 
 def compare_inventory_files(inventory_path: Path, report_path: Path) -> dict:
-    return reconcile_inventory(_read_object(inventory_path), _read_object(report_path))
+    inventory = (_read_inventory_csv(inventory_path) if inventory_path.suffix.casefold() == ".csv"
+                 else _read_object(inventory_path))
+    return reconcile_inventory(inventory, _read_object(report_path))
 
 
 def status_label(status: str) -> str:

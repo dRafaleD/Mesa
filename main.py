@@ -324,7 +324,7 @@ def _run_inventory(arguments) -> int:
                             "Varlık envanterinizi kayıtlı bir alan adı raporuyla karşılaştırın."),
         allow_abbrev=False,
     )
-    parser.add_argument("inventory", type=Path, help=message("Local inventory JSON", "Yerel envanter JSON dosyası"))
+    parser.add_argument("inventory", type=Path, help=message("Local inventory JSON or CSV", "Yerel envanter JSON veya CSV dosyası"))
     parser.add_argument("domain_report", type=Path, help=message("Saved domain report JSON", "Kayıtlı alan adı JSON raporu"))
     output = parser.add_mutually_exclusive_group()
     output.add_argument("--json", action="store_true", help=message("Print JSON", "JSON yazdır"))

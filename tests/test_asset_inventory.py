@@ -58,6 +58,19 @@ class AssetInventoryTests(unittest.TestCase):
             with self.assertRaises(ValueError):
                 compare_inventory_files(inventory, report)
 
+    def test_csv_supports_bom_and_rejects_mixed_domains(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            inventory = Path(tmp, "inventory.csv")
+            report = Path(tmp, "report.json")
+            report.write_text(json.dumps(make_report(["app.example.org"])), encoding="utf8")
+            inventory.write_text("domain,hostname\nEXAMPLE.ORG.,app.example.org\n", encoding="utf-8-sig")
+            result = compare_inventory_files(inventory, report)
+            self.assertEqual(result["counts"]["listed_observed"], 1)
+            inventory.write_text("domain,hostname\nexample.org,app.example.org\nexample.net,app.example.net\n",
+                                 encoding="utf8")
+            with self.assertRaises(ValueError):
+                compare_inventory_files(inventory, report)
+
     def test_cli_exports_json_and_escaped_html_without_a_domain_lookup(self):
         with tempfile.TemporaryDirectory() as tmp:
             inventory = Path(tmp, "inventory.json")

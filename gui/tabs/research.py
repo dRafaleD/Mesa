@@ -81,8 +81,8 @@ class ResearchTabMixin(FindingReviewMixin):
     def _compare_asset_inventory(self):
         title = message("Asset inventory comparison", "Varlık envanteri karşılaştırması")
         inventory_path = filedialog.askopenfilename(
-            parent=self, title=message("Choose inventory JSON", "Envanter JSON dosyasını seçin"),
-            filetypes=[("JSON", "*.json")],
+            parent=self, title=message("Choose inventory JSON or CSV", "Envanter JSON veya CSV dosyasını seçin"),
+            filetypes=[(message("Inventory files", "Envanter dosyaları"), "*.json *.csv")],
         )
         if not inventory_path:
             return
