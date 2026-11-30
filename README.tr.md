@@ -59,6 +59,25 @@ Yerel geçmişi oturum boyunca kapatmak için `--no-history` kullanın.
 işlemini önizler. Cihazdaki tarayıcı önbelleği ve geçici dosyalar için ayrı
 [Sade](https://github.com/dRafaleD/Sade) uygulaması bulunur.
 
+## Vaka özeti paylaşma
+
+`share` komutu kayıtlı bir Mesa vakasını veya kullanıcı adı, e-posta, alan adı
+ya da açık kaynak araştırması içeren JSON raporunu özetler. Özet, satırları
+tarama türüne ve sonuca göre sayar. Varsa ay aralığı da gösterilir.
+Hedefler, kullanıcı adları, bağlantılar, kanıt ayrıntıları, etiketler ve
+analist notları özgün dosyada kalır. Farklı taramalarda tekrarlanan gözlemler
+sayılara dahil edilir.
+
+```bash
+mesa --lang tr share vaka.mesa.json --html mesa-ozet.html
+mesa --lang tr share mesa_report_json.json --json --no-dates
+mesa --lang tr share vaka.mesa.json --csv
+```
+
+CSV yalnızca sayı sütunlarını içerir. Masaüstünde **Araştırma → Paylaşım özeti**
+ile açık vakayı ay aralığı olmadan HTML olarak kaydedebilirsiniz. Özet
+yerel verilerden oluşturulur.
+
 ## Varlık envanteri karşılaştırması
 
 Kendi envanterinizi Mesa'nın kayıtlı alan adı raporuyla karşılaştırın. Bu işlem

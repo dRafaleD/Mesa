@@ -431,6 +431,24 @@ python main.py --username example_user
 [?] 3 platform checks could not be verified
 ```
 
+## Sharing a case summary
+
+Use `share` on a saved Mesa case or a JSON report with username, email,
+domain, or public-research results. The summary groups recorded rows by scan
+type and outcome. It contains counts and, when available, a month range.
+Targets, handles, links, evidence details, tags, and analyst notes stay in the
+original file. Counts include repeat observations across scans.
+
+```bash
+mesa share case.mesa.json --html mesa-share.html
+mesa share mesa_report_json.json --json --no-dates
+mesa share case.mesa.json --csv
+```
+
+CSV exports use count columns without dates. In the desktop app, use
+**Investigation → Share summary** to export the current case as HTML without
+the case month range. The summary is generated entirely from local data.
+
 ## Asset inventory reconciliation
 
 Compare an inventory from your own organization with an existing Mesa JSON domain
