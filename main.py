@@ -61,6 +61,7 @@ def build_parser() -> argparse.ArgumentParser:
         epilog=(
             message("Examples:\n", "Örnekler:\n")
             +
+            "  %(prog)s share report.json --json\n"
             "  %(prog)s inventory inventory.json domain-report.json --json\n"
             "  %(prog)s --email user@example.com\n"
             "  %(prog)s --username username\n"
@@ -312,6 +313,14 @@ def launch_gui(logger: logging.Logger, parser: argparse.ArgumentParser) -> None:
         sys.exit(1)
 
 
+def _validate_html_destination(output, *inputs):
+    if output.suffix.casefold() != ".html":
+        raise ValueError(message("Choose an .html output file.", ".html uzantılı bir çıktı dosyası seçin."))
+    if output.resolve() in {path.resolve() for path in inputs}:
+        raise ValueError(message("Choose an output different from the inputs.",
+                                 "Girdi dosyalarından farklı bir çıktı dosyası seçin."))
+
+
 def _run_inventory(arguments) -> int:
     import json
     from pathlib import Path
@@ -332,11 +341,7 @@ def _run_inventory(arguments) -> int:
     args = parser.parse_args(arguments)
     try:
         if args.html:
-            if args.html.suffix.casefold() != ".html":
-                raise ValueError(message("Choose an .html output file.", ".html uzantılı bir çıktı dosyası seçin."))
-            if args.html.resolve() in {args.inventory.resolve(), args.domain_report.resolve()}:
-                raise ValueError(message("Choose an output different from the inputs.",
-                                         "Girdi dosyalarından farklı bir çıktı dosyası seçin."))
+            _validate_html_destination(args.html, args.inventory, args.domain_report)
         result = compare_inventory_files(args.inventory, args.domain_report)
     except (OSError, ValueError, RuntimeError) as exc:
         parser.error(str(exc))
@@ -352,6 +357,48 @@ def _run_inventory(arguments) -> int:
     return 0
 
 
+def _run_share(arguments) -> int:
+    import csv
+    import json
+    from pathlib import Path
+
+    from utils.share_summary import STATUSES, load_share_summary, summary_lines
+
+    parser = argparse.ArgumentParser(
+        prog="mesa share",
+        description=message("Summarize a saved case or scan report without identifiers.",
+                            "Kayıtlı vaka veya tarama raporunu kimlik bilgisi olmadan özetleyin."),
+        allow_abbrev=False,
+    )
+    parser.add_argument("input", type=Path, help=message("Mesa case or report JSON", "Mesa vaka veya rapor JSON dosyası"))
+    outputs = parser.add_mutually_exclusive_group()
+    outputs.add_argument("--json", action="store_true", help=message("Print JSON", "JSON yazdır"))
+    outputs.add_argument("--csv", action="store_true", help=message("Print CSV counts by scan type", "Tarama türüne göre sayıları CSV yazdır"))
+    outputs.add_argument("--html", type=Path, metavar="FILE", help=message("Save an HTML report", "HTML raporu kaydet"))
+    args = parser.parse_args(arguments)
+    try:
+        if args.html:
+            _validate_html_destination(args.html, args.input)
+        summary = load_share_summary(args.input)
+    except (OSError, ValueError, RuntimeError) as exc:
+        parser.error(str(exc))
+
+    if args.html:
+        from utils.reporter import export_to_html
+
+        return int(not export_to_html({"share_summary": summary}, str(args.html)))
+    if args.json:
+        print(json.dumps(summary, indent=2))
+    elif args.csv:
+        writer = csv.writer(sys.stdout, lineterminator="\n")
+        writer.writerow(("kind", "scans", "stopped_scans", *STATUSES))
+        for kind, group in summary["by_kind"].items():
+            writer.writerow((kind, group["scans"], group["stopped_scans"], *(group["statuses"][key] for key in STATUSES)))
+    else:
+        console.print("\n".join(summary_lines(summary)), markup=False)
+    return 0
+
+
 def main(argv=None) -> None:
     """Main entry point."""
     arguments = sys.argv[1:] if argv is None else list(argv)
@@ -361,6 +408,8 @@ def main(argv=None) -> None:
     with using_language(options.lang):
         if action_arguments and action_arguments[0] == "inventory":
             sys.exit(_run_inventory(action_arguments[1:]))
+        if action_arguments and action_arguments[0] == "share":
+            sys.exit(_run_share(action_arguments[1:]))
         _run(arguments, action_arguments)
 
 

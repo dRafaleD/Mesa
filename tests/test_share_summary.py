@@ -1,7 +1,13 @@
+import csv
+import io
 import json
 import tempfile
 import unittest
+from contextlib import redirect_stdout
 from pathlib import Path
+from unittest.mock import patch
+
+import main
 
 from utils.share_summary import build_share_summary, load_share_summary
 
@@ -50,3 +56,32 @@ class ShareSummaryTests(unittest.TestCase):
                 path.write_text(content, encoding="utf8")
                 with self.assertRaises(ValueError):
                     load_share_summary(path)
+
+    def test_cli_exports_count_only_json_csv_and_html(self):
+        with tempfile.TemporaryDirectory() as folder:
+            source = Path(folder, "input.json")
+            output = Path(folder, "share.html")
+            source.write_text(json.dumps({"osint_username": {
+                "target": "PRIVATE-TARGET", "results": [{"status": "found", "url": "https://example.org/PRIVATE"}],
+            }}), encoding="utf8")
+            args = ["share", str(source), "--lang", "tr"]
+            with patch("main.handle_username") as scan:
+                with redirect_stdout(io.StringIO()) as stdout, self.assertRaises(SystemExit) as code:
+                    main.main([*args, "--json"])
+                self.assertEqual(code.exception.code, 0)
+                self.assertEqual(json.loads(stdout.getvalue())["row_count"], 1)
+                self.assertNotIn("PRIVATE", stdout.getvalue())
+                with redirect_stdout(io.StringIO()) as stdout, self.assertRaises(SystemExit) as code:
+                    main.main([*args, "--csv"])
+                self.assertEqual(code.exception.code, 0)
+                row, = csv.DictReader(io.StringIO(stdout.getvalue()))
+                self.assertEqual(row["kind"], "username")
+                self.assertEqual(row["found"], "1")
+                self.assertNotIn("PRIVATE", stdout.getvalue())
+                with self.assertRaises(SystemExit) as code:
+                    main.main([*args, "--html", str(output)])
+                self.assertEqual(code.exception.code, 0)
+                scan.assert_not_called()
+            html = output.read_text(encoding="utf8")
+            self.assertIn("Paylaşım özeti", html)
+            self.assertNotIn("PRIVATE", html)

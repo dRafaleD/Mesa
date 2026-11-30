@@ -17,6 +17,7 @@ from utils.display import (
 from utils.correlation import build_identity_correlation
 from utils.public_data import public_url
 from utils.risk import compute_risk
+from utils.share_summary import STATUSES, label as summary_label, summary_lines
 from utils.remediation import build_remediation_report
 
 
@@ -108,6 +109,22 @@ def _render_asset_inventory(data: dict) -> str:
     columns = [message("Hostname", "Ana makine adı"), message("Status", "Durum"), message("Evidence", "Kanıt")]
     header = "".join(f"<th>{_html(column)}</th>" for column in columns)
     return f'<section class="section"><h2>{title}</h2>{summary}<table><tr>{header}</tr>{"".join(rows)}</table></section>'
+
+
+def _render_share_summary(data: dict) -> str:
+    title = _html(message("Sharing summary", "Paylaşım özeti"))
+    description = "".join(f"<p>{_html(line)}</p>" for line in summary_lines(data, include_groups=False))
+    columns = [
+        message("Scan type", "Tarama türü"), message("Scans", "Taramalar"),
+        message("Stopped", "Durdurulan"), *(summary_label(key) for key in STATUSES),
+    ]
+    header = "".join(f"<th>{_html(column)}</th>" for column in columns)
+    rows = []
+    for kind, group in data["by_kind"].items():
+        cells = (summary_label(kind), group["scans"], group["stopped_scans"],
+                 *(group["statuses"][key] for key in STATUSES))
+        rows.append("<tr>" + "".join(f"<td>{_html(cell)}</td>" for cell in cells) + "</tr>")
+    return f'<section class="section"><h2>{title}</h2>{description}<table><tr>{header}</tr>{"".join(rows)}</table></section>'
 
 
 def _render_public_research(scans):
@@ -602,6 +619,8 @@ def export_to_html(data: dict, filepath: str) -> bool:
         if "osint_email" in prepared:
             html_content += _render_email_section(prepared["osint_email"])
         html_content += _render_evidence_cards(prepared)
+        if 'share_summary' in prepared:
+            html_content += _render_share_summary(prepared['share_summary'])
         if 'asset_inventory' in prepared:
             html_content += _render_asset_inventory(prepared['asset_inventory'])
         if 'domain_research' in prepared:

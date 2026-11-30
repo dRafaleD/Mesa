@@ -132,7 +132,7 @@ def load_share_summary(path: Path) -> dict:
     return build_share_summary(data)
 
 
-def summary_lines(summary: dict) -> list[str]:
+def summary_lines(summary: dict, *, include_groups=True) -> list[str]:
     lines = [
         message("Scans: {scans} | Rows: {rows}", "Taramalar: {scans} | Satırlar: {rows}",
                 scans=summary["scan_count"], rows=summary["row_count"]),
@@ -142,6 +142,8 @@ def summary_lines(summary: dict) -> list[str]:
         lines.append(message("Period: {first} to {last}", "Dönem: {first} - {last}", **months))
     lines.append(message("Counts describe recorded rows. The same finding may occur in multiple scans.",
                          "Sayılar kayıtlı satırları gösterir. Aynı bulgu birden fazla taramada yer alabilir."))
+    if not include_groups:
+        return lines
     for kind, group in summary["by_kind"].items():
         totals = ", ".join(f"{label(status)}: {count}" for status, count in group["statuses"].items() if count)
         lines.append(message("{kind}: {scans} scans, {stopped} stopped",
