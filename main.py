@@ -65,6 +65,7 @@ def build_parser() -> argparse.ArgumentParser:
             "  %(prog)s case-compare case.mesa.json 1 3 --json\n"
             "  %(prog)s case-find example first.mesa.json second.mesa.json\n"
             "  %(prog)s case-sources case.mesa.json --json\n"
+            "  %(prog)s case-fingerprint case.mesa.json --json\n"
             "  %(prog)s share report.json --json\n"
             "  %(prog)s inventory inventory.json domain-report.json --json\n"
             "  %(prog)s --email user@example.com\n"
@@ -521,6 +522,33 @@ def _run_case_sources(arguments) -> int:
     return 0
 
 
+def _run_case_fingerprint(arguments) -> int:
+    import json
+    from pathlib import Path
+
+    from utils.case_integrity import case_fingerprint_text, fingerprint_case
+
+    parser = argparse.ArgumentParser(
+        prog="mesa case-fingerprint",
+        description=message("Calculate or compare the SHA-256 of a saved case.",
+                            "Kayıtlı vakanın SHA-256 özetini hesaplayın veya karşılaştırın."),
+        allow_abbrev=False,
+    )
+    parser.add_argument("case", type=Path, help=message("Saved case file", "Kayıtlı vaka dosyası"))
+    parser.add_argument("--expect", metavar="SHA256", help=message("Compare with this SHA-256 hash", "Bu SHA-256 özetiyle karşılaştır"))
+    parser.add_argument("--json", action="store_true", help=message("Print JSON", "JSON yazdır"))
+    args = parser.parse_args(arguments)
+    try:
+        result = fingerprint_case(args.case, args.expect)
+    except (OSError, ValueError) as exc:
+        parser.error(str(exc))
+    if args.json:
+        print(json.dumps(result, indent=2))
+    else:
+        console.print(case_fingerprint_text(result), markup=False)
+    return int(result["matches"] is False)
+
+
 def main(argv=None) -> None:
     """Main entry point."""
     arguments = sys.argv[1:] if argv is None else list(argv)
@@ -540,6 +568,8 @@ def main(argv=None) -> None:
             sys.exit(_run_case_find(action_arguments[1:]))
         if action_arguments and action_arguments[0] == "case-sources":
             sys.exit(_run_case_sources(action_arguments[1:]))
+        if action_arguments and action_arguments[0] == "case-fingerprint":
+            sys.exit(_run_case_fingerprint(action_arguments[1:]))
         _run(arguments, action_arguments)
 
 
