@@ -37,6 +37,7 @@ class ResearchTabMixin(FindingReviewMixin):
             (message('Save', 'Kaydet'), self._save_case, 74),
             (message('Save as', 'Farklı kaydet'), self._save_case_as, 108),
             (message('Report', 'Rapor'), self._export_case, 74),
+            (message("Share summary", "Paylaşım özeti"), self._export_share_summary, 116),
         )
         for label, command, width in actions:
             ctk.CTkButton(top, text=label, width=width, command=command, fg_color=CONTROL).pack(side='left', padx=3)
@@ -342,6 +343,31 @@ class ResearchTabMixin(FindingReviewMixin):
                 export_case_html(path, self._case)
             except (OSError, ValueError) as exc:
                 messagebox.showerror(message('Could not create report', 'Rapor oluşturulamadı'), str(exc), parent=self)
+
+    def _export_share_summary(self):
+        from utils.reporter import export_to_html
+        from utils.share_summary import build_share_summary
+
+        title = message("Share summary", "Paylaşım özeti")
+        path = filedialog.asksaveasfilename(
+            parent=self, title=title, initialfile="mesa-share.html", defaultextension=".html",
+            filetypes=[(message("HTML report", "HTML raporu"), "*.html")],
+        )
+        if not path:
+            return
+        try:
+            output = Path(path)
+            if output.suffix.casefold() != ".html" or (
+                self._case_path and output.resolve() == Path(self._case_path).resolve()
+            ):
+                raise ValueError(message("Choose a separate .html file.", "Ayrı bir .html dosyası seçin."))
+            summary = build_share_summary(self._case, include_dates=False)
+            if not export_to_html({"share_summary": summary}, str(output)):
+                raise OSError(message("Could not save the sharing summary.", "Paylaşım özeti kaydedilemedi."))
+        except (OSError, ValueError, RuntimeError) as exc:
+            messagebox.showerror(title, str(exc), parent=self)
+            return
+        self.print_to_terminal(message("Sharing summary saved.", "Paylaşım özeti kaydedildi."))
 
     def _toggle_scan_pause(self):
         control = self.__dict__.get('_scan_control')

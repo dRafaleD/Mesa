@@ -79,7 +79,7 @@ def _report_scans(report: dict):
             yield kind, _rows(scan.get("rows")), scan.get("checked_at"), scan.get("stopped") is True
 
 
-def build_share_summary(data: dict) -> dict:
+def build_share_summary(data: dict, *, include_dates=True) -> dict:
     if not isinstance(data, dict):
         raise ValueError(message("Choose a Mesa case or scan report.", "Mesa vaka veya tarama raporunu seçin."))
     case_scans = data.get("scans")
@@ -101,8 +101,10 @@ def build_share_summary(data: dict) -> dict:
         })
         totals["scans"] += 1
         totals["stopped_scans"] += int(stopped)
-        if month := _month(checked_at):
-            months.add(month)
+        if include_dates:
+            month = _month(checked_at)
+            if month:
+                months.add(month)
         for row in rows:
             totals["statuses"][_status(row)] += 1
     if source == "report" and not by_kind:
@@ -118,7 +120,7 @@ def build_share_summary(data: dict) -> dict:
     }
 
 
-def load_share_summary(path: Path) -> dict:
+def load_share_summary(path: Path, *, include_dates=True) -> dict:
     if not path.is_file():
         raise ValueError(message("Choose a readable Mesa file.", "Okunabilir bir Mesa dosyası seçin."))
     with path.open("rb") as stream:
@@ -129,7 +131,7 @@ def load_share_summary(path: Path) -> dict:
         data = json.loads(raw)
     except (ValueError, RecursionError) as exc:
         raise ValueError(message("Invalid JSON file.", "Geçersiz JSON dosyası.")) from exc
-    return build_share_summary(data)
+    return build_share_summary(data, include_dates=include_dates)
 
 
 def summary_lines(summary: dict, *, include_groups=True) -> list[str]:

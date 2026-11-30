@@ -5,7 +5,7 @@ import tempfile
 import unittest
 from contextlib import redirect_stdout
 from pathlib import Path
-from unittest.mock import patch
+from unittest.mock import Mock, patch
 
 import main
 
@@ -85,3 +85,29 @@ class ShareSummaryTests(unittest.TestCase):
             html = output.read_text(encoding="utf8")
             self.assertIn("Paylaşım özeti", html)
             self.assertNotIn("PRIVATE", html)
+
+    def test_no_dates_keeps_counts_without_timestamps(self):
+        summary = build_share_summary({
+            "version": 1, "scans": [{"kind": "domain", "checked_at": "2026-11-20T13:00:00Z", "rows": []}],
+        }, include_dates=False)
+        self.assertIsNone(summary["months"])
+        self.assertEqual(summary["scan_count"], 1)
+
+    def test_desktop_exports_current_case_without_metadata_or_months(self):
+        from gui.tabs.research import ResearchTabMixin
+
+        with tempfile.TemporaryDirectory() as folder:
+            output = Path(folder, "share.html")
+            window = Mock()
+            window._case_path = None
+            window._case = {
+                "version": 1, "title": "PRIVATE TITLE",
+                "scans": [{"kind": "username", "checked_at": "2026-11-20T12:00:00Z", "rows": []}],
+            }
+            with patch("gui.tabs.research.filedialog.asksaveasfilename", return_value=str(output)):
+                ResearchTabMixin._export_share_summary(window)
+            html = output.read_text(encoding="utf8")
+            self.assertIn("Sharing summary", html)
+            self.assertNotIn("PRIVATE", html)
+            self.assertNotIn("Period:", html)
+            self.assertEqual(window._case["title"], "PRIVATE TITLE")

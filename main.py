@@ -375,11 +375,13 @@ def _run_share(arguments) -> int:
     outputs.add_argument("--json", action="store_true", help=message("Print JSON", "JSON yazdır"))
     outputs.add_argument("--csv", action="store_true", help=message("Print CSV counts by scan type", "Tarama türüne göre sayıları CSV yazdır"))
     outputs.add_argument("--html", type=Path, metavar="FILE", help=message("Save an HTML report", "HTML raporu kaydet"))
+    parser.add_argument("--no-dates", action="store_true",
+                        help=message("Omit the month range", "Ay aralığını çıkar"))
     args = parser.parse_args(arguments)
     try:
         if args.html:
             _validate_html_destination(args.html, args.input)
-        summary = load_share_summary(args.input)
+        summary = load_share_summary(args.input, include_dates=not args.no_dates)
     except (OSError, ValueError, RuntimeError) as exc:
         parser.error(str(exc))
 
