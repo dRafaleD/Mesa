@@ -5,8 +5,11 @@ import unittest
 from contextlib import redirect_stdout
 from copy import deepcopy
 from pathlib import Path
+from unittest.mock import Mock
 
 import main
+from gui.tabs.research import ResearchTabMixin
+from utils.language import using_language
 from utils.case_sources import case_sources
 from utils.research import new_case, record_scan, save_case
 
@@ -52,3 +55,13 @@ class CaseSourcesTests(unittest.TestCase):
             self.assertEqual([scan["scan"] for scan in result["scans"]], [2])
         with self.assertRaises(ValueError):
             case_sources(self.case, 0)
+
+    def test_desktop_reports_selected_scan_only(self):
+        window = Mock(_case=self.case, _case_scan_labels={"first": {}, "second": {}})
+        window.case_scan_menu.get.return_value = "second"
+        with using_language("tr"):
+            ResearchTabMixin._show_scan_sources(window)
+        title, report = window._show_document.call_args.args
+        self.assertEqual(title, "Tarama kaynakları")
+        self.assertIn("source.example · 1 satır", report)
+        self.assertNotIn("mirror.example", report)

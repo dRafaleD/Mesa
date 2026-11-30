@@ -16,6 +16,7 @@ from utils.asset_inventory import compare_inventory_files, inventory_text
 from utils.case_check import case_check_text, check_case
 from utils.case_compare import case_comparison_text, compare_case_scans
 from utils.case_find import case_search_text, find_in_cases
+from utils.case_sources import case_sources, case_sources_text
 from utils.research import new_case, load_case, save_case, record_scan, graph_for_scan, result_key
 
 
@@ -92,7 +93,12 @@ class ResearchTabMixin(FindingReviewMixin):
         self.diff_box.pack(fill='both', expand=True)
         self.control_box = ctk.CTkTextbox(self.research_tabs.tab(message('Scan control', 'Tarama kontrolü')), wrap='word', fg_color=SURFACE)
         self.control_box.pack(fill='both', expand=True)
-        self.timeline_box = ctk.CTkTextbox(self.research_tabs.tab(message('Timeline', 'Zaman çizelgesi')), wrap='word', fg_color=SURFACE)
+        timeline = self.research_tabs.tab(message('Timeline', 'Zaman çizelgesi'))
+        ctk.CTkButton(
+            timeline, text=message("Selected scan sources", "Seçili taramanın kaynakları"),
+            command=self._show_scan_sources, width=195, fg_color=CONTROL,
+        ).pack(anchor="w", pady=(0, 5))
+        self.timeline_box = ctk.CTkTextbox(timeline, wrap='word', fg_color=SURFACE)
         self.timeline_box.pack(fill='both', expand=True)
         self._graph = {'nodes': [], 'edges': []}
         self._refresh_case_menu()
@@ -168,6 +174,20 @@ class ResearchTabMixin(FindingReviewMixin):
             messagebox.showerror(title, str(exc), parent=self)
             return
         self._show_document(title, case_check_text(result))
+
+    def _show_scan_sources(self):
+        title = message("Scan sources", "Tarama kaynakları")
+        selected = self.case_scan_menu.get()
+        labels = list(self._case_scan_labels)
+        if selected not in labels:
+            messagebox.showinfo(title, message("Select a saved scan first.", "Önce kayıtlı bir tarama seçin."), parent=self)
+            return
+        try:
+            result = case_sources(self._case, labels.index(selected) + 1)
+        except (TypeError, ValueError) as exc:
+            messagebox.showerror(title, str(exc), parent=self)
+            return
+        self._show_document(title, case_sources_text(result))
 
     def _set_box(self, box, text):
         box.configure(state='normal')
