@@ -62,6 +62,7 @@ def build_parser() -> argparse.ArgumentParser:
             message("Examples:\n", "Örnekler:\n")
             +
             "  %(prog)s case-check case.mesa.json --strict\n"
+            "  %(prog)s case-compare case.mesa.json 1 3 --json\n"
             "  %(prog)s share report.json --json\n"
             "  %(prog)s inventory inventory.json domain-report.json --json\n"
             "  %(prog)s --email user@example.com\n"
@@ -433,6 +434,36 @@ def _run_case_check(arguments) -> int:
     return int(args.strict and result["status"] == "attention")
 
 
+def _run_case_compare(arguments) -> int:
+    import json
+    from pathlib import Path
+
+    from utils.case_compare import case_comparison_text, compare_case_scans
+    from utils.research import load_case
+
+    parser = argparse.ArgumentParser(
+        prog="mesa case-compare",
+        description=message("Compare two scans in a local case.", "Yerel vakadaki iki taramayı karşılaştırın."),
+        allow_abbrev=False,
+    )
+    parser.add_argument("case", type=Path, help=message("Mesa case JSON", "Mesa vaka JSON dosyası"))
+    parser.add_argument("before", type=int, help=message("Earlier scan number", "Önceki tarama numarası"))
+    parser.add_argument("after", type=int, help=message("Later scan number", "Sonraki tarama numarası"))
+    parser.add_argument("--json", action="store_true", help=message("Print JSON", "JSON yazdır"))
+    args = parser.parse_args(arguments)
+    try:
+        if not args.case.is_file():
+            raise ValueError(message("Choose a readable Mesa case.", "Okunabilir bir Mesa vakası seçin."))
+        result = compare_case_scans(load_case(args.case), args.before, args.after)
+    except (OSError, ValueError, TypeError) as exc:
+        parser.error(str(exc))
+    if args.json:
+        print(json.dumps(result, indent=2))
+    else:
+        console.print(case_comparison_text(result), markup=False)
+    return 0
+
+
 def main(argv=None) -> None:
     """Main entry point."""
     arguments = sys.argv[1:] if argv is None else list(argv)
@@ -446,6 +477,8 @@ def main(argv=None) -> None:
             sys.exit(_run_share(action_arguments[1:]))
         if action_arguments and action_arguments[0] == "case-check":
             sys.exit(_run_case_check(action_arguments[1:]))
+        if action_arguments and action_arguments[0] == "case-compare":
+            sys.exit(_run_case_compare(action_arguments[1:]))
         _run(arguments, action_arguments)
 
 
