@@ -66,6 +66,7 @@ def build_parser() -> argparse.ArgumentParser:
             "  %(prog)s case-find example first.mesa.json second.mesa.json\n"
             "  %(prog)s case-sources case.mesa.json --json\n"
             "  %(prog)s case-fingerprint case.mesa.json --json\n"
+            "  %(prog)s case-scans case.mesa.json --stopped\n"
             "  %(prog)s share report.json --json\n"
             "  %(prog)s inventory inventory.json domain-report.json --json\n"
             "  %(prog)s --email user@example.com\n"
@@ -549,6 +550,38 @@ def _run_case_fingerprint(arguments) -> int:
     return int(result["matches"] is False)
 
 
+def _run_case_scans(arguments) -> int:
+    import json
+    from pathlib import Path
+
+    from utils.case_scan_index import SCAN_KINDS, case_scan_index, case_scan_index_text
+    from utils.research import load_case
+
+    parser = argparse.ArgumentParser(
+        prog="mesa case-scans",
+        description=message("List saved scans and their comparison groups.",
+                            "Kayıtlı taramaları ve karşılaştırma gruplarını listeleyin."),
+        allow_abbrev=False,
+    )
+    parser.add_argument("case", type=Path, help=message("Saved case file", "Kayıtlı vaka dosyası"))
+    parser.add_argument("--kind", choices=SCAN_KINDS, help=message("Filter by scan type", "Tarama türüne göre filtrele"))
+    parser.add_argument("--group", type=int, help=message("Filter by comparison group", "Karşılaştırma grubuna göre filtrele"))
+    parser.add_argument("--stopped", action="store_true", help=message("Only stopped scans", "Yalnızca durdurulan taramalar"))
+    parser.add_argument("--json", action="store_true", help=message("Print JSON", "JSON yazdır"))
+    args = parser.parse_args(arguments)
+    try:
+        if not args.case.is_file():
+            raise ValueError(message("Choose a readable case file.", "Okunabilir bir vaka dosyası seçin."))
+        result = case_scan_index(load_case(args.case), kind=args.kind, group=args.group, stopped_only=args.stopped)
+    except (OSError, ValueError, TypeError) as exc:
+        parser.error(str(exc))
+    if args.json:
+        print(json.dumps(result, indent=2))
+    else:
+        console.print(case_scan_index_text(result), markup=False)
+    return 0
+
+
 def main(argv=None) -> None:
     """Main entry point."""
     arguments = sys.argv[1:] if argv is None else list(argv)
@@ -570,6 +603,8 @@ def main(argv=None) -> None:
             sys.exit(_run_case_sources(action_arguments[1:]))
         if action_arguments and action_arguments[0] == "case-fingerprint":
             sys.exit(_run_case_fingerprint(action_arguments[1:]))
+        if action_arguments and action_arguments[0] == "case-scans":
+            sys.exit(_run_case_scans(action_arguments[1:]))
         _run(arguments, action_arguments)
 
 
