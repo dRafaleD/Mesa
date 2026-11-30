@@ -1,7 +1,12 @@
+import io
 import json
 import tempfile
 import unittest
+from contextlib import redirect_stdout
 from pathlib import Path
+from unittest.mock import patch
+
+import main
 
 from utils.asset_inventory import compare_inventory_files, reconcile_inventory
 
@@ -51,3 +56,31 @@ class AssetInventoryTests(unittest.TestCase):
             report.write_text("[]", encoding="utf8")
             with self.assertRaises(ValueError):
                 compare_inventory_files(inventory, report)
+
+    def test_cli_exports_json_and_escaped_html_without_a_domain_lookup(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            inventory = Path(tmp, "inventory.json")
+            report = Path(tmp, "report.json")
+            output = Path(tmp, "result.html")
+            inventory.write_text(json.dumps({"domain": "example.org", "assets": ["app.example.org"]}))
+            data = make_report(["app.example.org"])
+            data["domain_research"]["dns"]["A"]["source_url"] = "javascript:alert(1)"
+            data["domain_research"]["checked_at"] = "<script>fixture</script>"
+            report.write_text(json.dumps(data))
+            base = ["inventory", str(inventory), str(report)]
+            with patch("osint.domain_research.research_domain") as network:
+                with redirect_stdout(io.StringIO()) as stdout, self.assertRaises(SystemExit) as exit_code:
+                    main.main([*base, "--json"])
+                self.assertEqual(exit_code.exception.code, 0)
+                result = json.loads(stdout.getvalue())
+                self.assertEqual(result["counts"]["listed_observed"], 1)
+                self.assertEqual(result["source_checked_at"], "")
+                with self.assertRaises(SystemExit) as exit_code:
+                    main.main([*base, "--html", str(output), "--lang", "tr"])
+                self.assertEqual(exit_code.exception.code, 0)
+                network.assert_not_called()
+            html = output.read_text(encoding="utf8")
+            self.assertIn("Varlık envanteri karşılaştırması", html)
+            self.assertIn("app.example.org", html)
+            self.assertNotIn("javascript:", html)
+            self.assertNotIn("<script>fixture", html)

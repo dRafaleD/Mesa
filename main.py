@@ -61,6 +61,7 @@ def build_parser() -> argparse.ArgumentParser:
         epilog=(
             message("Examples:\n", "Örnekler:\n")
             +
+            "  %(prog)s inventory inventory.json domain-report.json --json\n"
             "  %(prog)s --email user@example.com\n"
             "  %(prog)s --username username\n"
             "  %(prog)s --profile quick --username username\n"
@@ -311,6 +312,46 @@ def launch_gui(logger: logging.Logger, parser: argparse.ArgumentParser) -> None:
         sys.exit(1)
 
 
+def _run_inventory(arguments) -> int:
+    import json
+    from pathlib import Path
+
+    from utils.asset_inventory import compare_inventory_files, inventory_text
+
+    parser = argparse.ArgumentParser(
+        prog="mesa inventory",
+        description=message("Compare your asset inventory with a saved domain report.",
+                            "Varlık envanterinizi kayıtlı bir alan adı raporuyla karşılaştırın."),
+        allow_abbrev=False,
+    )
+    parser.add_argument("inventory", type=Path, help=message("Local inventory JSON", "Yerel envanter JSON dosyası"))
+    parser.add_argument("domain_report", type=Path, help=message("Saved domain report JSON", "Kayıtlı alan adı JSON raporu"))
+    output = parser.add_mutually_exclusive_group()
+    output.add_argument("--json", action="store_true", help=message("Print JSON", "JSON yazdır"))
+    output.add_argument("--html", type=Path, metavar="FILE", help=message("Save an HTML report", "HTML raporu kaydet"))
+    args = parser.parse_args(arguments)
+    try:
+        if args.html:
+            if args.html.suffix.casefold() != ".html":
+                raise ValueError(message("Choose an .html output file.", ".html uzantılı bir çıktı dosyası seçin."))
+            if args.html.resolve() in {args.inventory.resolve(), args.domain_report.resolve()}:
+                raise ValueError(message("Choose an output different from the inputs.",
+                                         "Girdi dosyalarından farklı bir çıktı dosyası seçin."))
+        result = compare_inventory_files(args.inventory, args.domain_report)
+    except (OSError, ValueError, RuntimeError) as exc:
+        parser.error(str(exc))
+
+    if args.json:
+        print(json.dumps(result, ensure_ascii=True, indent=2))
+    elif args.html:
+        from utils.reporter import export_to_html
+
+        return int(not export_to_html({"asset_inventory": result}, str(args.html)))
+    else:
+        console.print(inventory_text(result), markup=False)
+    return 0
+
+
 def main(argv=None) -> None:
     """Main entry point."""
     arguments = sys.argv[1:] if argv is None else list(argv)
@@ -318,6 +359,8 @@ def main(argv=None) -> None:
     selection.add_argument("--lang", choices=("en", "tr"), default=language())
     options, action_arguments = selection.parse_known_args(arguments)
     with using_language(options.lang):
+        if action_arguments and action_arguments[0] == "inventory":
+            sys.exit(_run_inventory(action_arguments[1:]))
         _run(arguments, action_arguments)
 
 

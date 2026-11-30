@@ -6,6 +6,8 @@ from datetime import datetime
 from html import escape
 
 from utils.atomic_write import write_atomic
+from utils.asset_inventory import evidence_label, inventory_summary_lines, status_label
+from utils.language import message
 from utils.display import (
     format_username_unknown_breakdown,
     print_error,
@@ -89,6 +91,23 @@ def _render_domain_research(data):
         rows.append(f"<tr><td>{_html(name)}</td><td>{_html(record.get('status', 'UNKNOWN'))}</td>"
                     f"<td><pre>{_html(json.dumps(record, ensure_ascii=False, indent=2))}</pre></td></tr>")
     return f'<section class="section"><h2>Domain research: {_html(data.get("domain", ""))}</h2><p>{_html(data.get("limitations", ""))}</p><table>' + ''.join(rows) + '</table></section>'
+
+
+def _render_asset_inventory(data: dict) -> str:
+    summary = "".join(f"<p>{_html(line)}</p>" for line in inventory_summary_lines(data) if line)
+    rows = []
+    for row in data["assets"]:
+        sources = []
+        for item in row["evidence"]:
+            name = evidence_label(item["kind"])
+            url = _safe_url(item["url"])
+            sources.append(_link_cell(url, name) if url else _html(name))
+        rows.append(f"<tr><td>{_html(row['host'])}</td><td>{_html(status_label(row['status']))}</td>"
+                    f"<td>{', '.join(sources)}</td></tr>")
+    title = _html(message("Asset inventory comparison", "Varlık envanteri karşılaştırması"))
+    columns = [message("Hostname", "Ana makine adı"), message("Status", "Durum"), message("Evidence", "Kanıt")]
+    header = "".join(f"<th>{_html(column)}</th>" for column in columns)
+    return f'<section class="section"><h2>{title}</h2>{summary}<table><tr>{header}</tr>{"".join(rows)}</table></section>'
 
 
 def _render_public_research(scans):
@@ -466,7 +485,7 @@ def export_to_json(data: dict, filepath: str) -> None:
         print_error(f"Could not save JSON report: {exc}")
 
 
-def export_to_html(data: dict, filepath: str) -> None:
+def export_to_html(data: dict, filepath: str) -> bool:
     """Save results as an HTML report."""
     try:
         prepared = _prepare_report_data(data)
@@ -583,6 +602,8 @@ def export_to_html(data: dict, filepath: str) -> None:
         if "osint_email" in prepared:
             html_content += _render_email_section(prepared["osint_email"])
         html_content += _render_evidence_cards(prepared)
+        if 'asset_inventory' in prepared:
+            html_content += _render_asset_inventory(prepared['asset_inventory'])
         if 'domain_research' in prepared:
             html_content += _render_domain_research(prepared['domain_research'])
         if 'public_research' in prepared:
@@ -687,8 +708,10 @@ def export_to_html(data: dict, filepath: str) -> None:
 
         write_atomic(filepath, html_content.encode("utf-8"))
         print_success(f"HTML report saved: {filepath}")
+        return True
     except OSError as exc:
         print_error(f"Could not save HTML report: {exc}")
+        return False
 
 
 def generate_report(data: dict, output_path: str, format_type: str = "html") -> None:

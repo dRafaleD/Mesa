@@ -2,6 +2,7 @@
 
 import ipaddress
 import json
+from datetime import datetime
 from pathlib import Path
 
 from osint.domain_research import normalize_domain
@@ -126,10 +127,14 @@ def reconcile_inventory(inventory: dict, report: dict) -> dict:
         rows.append({"host": host, "status": key, "evidence": sources.get(host, [])})
 
     stamp = domain_report.get("checked_at")
+    try:
+        checked_at = datetime.fromisoformat(stamp[:64].replace("Z", "+00:00")).isoformat() if isinstance(stamp, str) else ""
+    except ValueError:
+        checked_at = ""
     return {
         "schema_version": 1,
         "domain": scope,
-        "source_checked_at": stamp[:64] if isinstance(stamp, str) else "",
+        "source_checked_at": checked_at,
         "coverage": {"certificate_log_status": status, "certificate_log_truncated": truncated,
                      "ignored_certificate_names": ignored},
         "counts": counts,
@@ -154,3 +159,42 @@ def coverage_note() -> str:
         "Certificate records may be historical. Missing observations do not establish removal.",
         "Sertifika kayıtları geçmişe ait olabilir. Gözlem eksikliği varlığın kaldırıldığını kanıtlamaz.",
     )
+
+
+def evidence_label(kind: str) -> str:
+    return {
+        "dns_a": "DNS A",
+        "dns_aaaa": "DNS AAAA",
+        "certificate_log": message("Certificate log", "Sertifika kaydı"),
+    }.get(kind, kind)
+
+
+def inventory_summary_lines(result: dict) -> list[str]:
+    coverage = result["coverage"]
+    lines = [
+        message("Domain: {domain}", "Alan adı: {domain}", domain=result["domain"]),
+        message("Evidence date: {date}", "Kanıt tarihi: {date}",
+                date=result["source_checked_at"] or message("Unavailable", "Bilinmiyor")),
+        message("Certificate log status: {status}", "Sertifika kaynağı durumu: {status}",
+                status=coverage["certificate_log_status"]),
+    ]
+    if coverage["certificate_log_truncated"]:
+        lines.append(message("The certificate name list was truncated.", "Sertifika adları listesi kısaltılmış."))
+    if coverage["ignored_certificate_names"]:
+        lines.append(message("Ignored invalid or out-of-scope names: {count}",
+                             "Atlanan geçersiz veya kapsam dışı adlar: {count}",
+                             count=coverage["ignored_certificate_names"]))
+    lines.append(coverage_note())
+    lines.append("")
+    lines.extend(f"{status_label(key)}: {count}" for key, count in result["counts"].items())
+    return lines
+
+
+def inventory_text(result: dict) -> str:
+    lines = inventory_summary_lines(result)
+    lines.append("")
+    for row in result["assets"]:
+        evidence = ", ".join(evidence_label(item["kind"]) for item in row["evidence"])
+        line = f'{row["host"]} | {status_label(row["status"])}'
+        lines.append(f"{line} | {evidence}" if evidence else line)
+    return "\n".join(lines)
