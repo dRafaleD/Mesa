@@ -73,11 +73,16 @@ def validate_case(data):
     return data
 
 
-def load_case(path):
+def read_case_bytes(path):
     with open(path, 'rb') as stream:
         raw = stream.read(MAX_CASE_BYTES + 1)
     if len(raw) > MAX_CASE_BYTES:
         raise ValueError('Araştırma dosyası 20 MB sınırını aşıyor')
+    return raw
+
+
+def load_case(path):
+    raw = read_case_bytes(path)
     try:
         data = json.loads(raw.decode('utf-8-sig'))
     except UnicodeDecodeError as exc:
