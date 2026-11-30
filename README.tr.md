@@ -78,6 +78,27 @@ CSV yalnızca sayı sütunlarını içerir. Masaüstünde **Araştırma → Payl
 ile açık vakayı ay aralığı olmadan HTML olarak kaydedebilirsiniz. Özet
 yerel verilerden oluşturulur.
 
+## Vaka kontrolü
+
+Kayıtlı bir vakayı terminalden kontrol edebilir veya masaüstü uygulamasında
+**Araştırma → Vaka kontrolü** ile açık vakayı inceleyebilirsiniz.
+
+```bash
+mesa --lang tr case-check vaka.mesa.json
+mesa --lang tr case-check vaka.mesa.json --json --strict
+```
+
+Kontrol çevrimdışı çalışır ve vakayı değiştirmez. Durdurulan taramaları, eksik
+veya geçersiz tarama zamanlarını, kanıtı değişen incelemeleri ve bulguyla
+eşleşmeyen ya da eşleşmesi belirsiz eski kayıtları işaretler. Kanıt değişikliği
+vakanın kayıt sırasındaki son gözleme göre belirlenir. Tarama numaraları
+1'den başlar ve aynı sırayı izler. Çıktı, vaka başlığını veya hedef
+tanımlayıcılarını içermeden sayımları ve tarama numaralarını gösterir.
+
+Komut varsayılan olarak geçerli bir vakayı kontrol ettikten sonra 0 ile çıkar.
+`--strict` seçeneğiyle inceleme gerektiğinde 1 döner. Okunamayan veya yapısı
+geçersiz vakalar için çıkış kodu 2'dir.
+
 ## Varlık envanteri karşılaştırması
 
 Kendi envanterinizi Mesa'nın kayıtlı alan adı raporuyla karşılaştırın. Bu işlem

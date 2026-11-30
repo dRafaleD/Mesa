@@ -449,6 +449,27 @@ CSV exports use count columns without dates. In the desktop app, use
 **Investigation → Share summary** to export the current case as HTML without
 the case month range. The summary is generated entirely from local data.
 
+## Check a local case
+
+Run the check on a saved case, or choose **Investigation → Case check** to
+inspect the case currently open in the desktop app.
+
+```bash
+mesa case-check case.mesa.json
+mesa case-check case.mesa.json --json --strict
+```
+
+The check runs offline and leaves the case unchanged. It flags stopped scans,
+missing or invalid scan timestamps, and saved reviews that no longer match
+their evidence, lack a matching finding, or have an ambiguous legacy reference.
+Changed evidence is determined from the last observation in the case's saved
+scan order. Scan numbers start at 1 and follow that same order. The output
+contains counts and scan numbers without case titles or target identifiers.
+
+The command exits with 0 after checking a valid case by default. With
+`--strict`, it exits with 1 when the case needs attention. An unreadable
+or structurally invalid case returns 2.
+
 ## Asset inventory reconciliation
 
 Compare an inventory from your own organization with an existing Mesa JSON domain
