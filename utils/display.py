@@ -7,6 +7,8 @@ Rich for tables and section headers.
 
 from __future__ import annotations
 
+from utils.language import message
+
 import json
 import platform
 import sys
@@ -77,7 +79,7 @@ def show_banner() -> None:
     """Compact Mesa identity for explicit CLI commands; no boot animation."""
     title = Text('MESA', style=f'bold {ACCENT}')
     title.append(f'  v{__version__}\n', style='dim')
-    title.append('Digital Footprint OSINT', style=MUTED)
+    title.append(message('Digital Footprint OSINT', 'Dijital ayak izi OSINT'), style=MUTED)
     console.print(Panel(title, border_style=BORDER, box=box.ROUNDED, expand=False))
 
 
@@ -171,9 +173,9 @@ def print_scan_diff(diff: dict) -> None:
 
     status = str(diff.get("status", "ok"))
     if not diff.get("available"):
-        message = diff.get("message", "No previous matching scan in local history.")
+        notice = diff.get("message", "No previous matching scan in local history.")
         style = "yellow" if status == "corrupted" else "dim"
-        console.print(f"[{style}]{message}[/{style}]\n")
+        console.print(f"[{style}]{notice}[/{style}]\n")
         return
 
     previous_risk = diff.get("previous", {}).get("risk", {})
@@ -188,7 +190,7 @@ def print_scan_diff(diff: dict) -> None:
     else:
         change_label = "0"
 
-    console.print("[bold cyan]SCAN DIFF[/bold cyan]")
+    console.print(message('[bold cyan]SCAN DIFF[/bold cyan]', '[bold cyan]TARAMA KARŞILAŞTIRMASI[/bold cyan]'))
     if warning := diff.get("history_warning"):
         console.print(f"  {warning}", style="yellow", markup=False)
     console.print(

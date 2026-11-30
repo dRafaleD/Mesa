@@ -45,7 +45,7 @@ class TerminalDisplayTests(unittest.TestCase):
         self.assertIn(f"{username_count} platforms", output)
         self.assertIn(f"{email_count} services", output)
         self.assertIn("mesa --gui", output)
-        self.assertIn("ANA MENÜ", output)
+        self.assertIn("MAIN MENU", output)
         self.assertIn("mesa@local", output)
         self.assertIn("mesa@osint ~ $", output)
         self.assertNotIn("Project Identity", output)
@@ -75,8 +75,8 @@ class TerminalDisplayTests(unittest.TestCase):
         output = self.capture(display.show_home_screen)
 
         self.assertEqual(output.count("MESA"), 1)
-        self.assertIn("[7] Bahsedilme", output)
-        self.assertIn("[9] Grafik arayüz", output)
+        self.assertIn("[7] Public mentions", output)
+        self.assertIn("[9] Desktop interface", output)
         self.assertEqual(output.count("[9]"), 1)
         self.assertNotIn("[G] Remediation Guidance", output)
         self.assertNotIn("[O] Reporting", output)
@@ -85,7 +85,7 @@ class TerminalDisplayTests(unittest.TestCase):
         output = self.capture(display.show_home_screen, width=72)
 
         self.assertIn("MESA", output)
-        self.assertIn("[1] Kullanıcı adı", output)
+        self.assertIn("[1] Username", output)
         self.assertIn("mesa --help", output)
         self.assertIn("mesa@osint ~ $", output)
         self.assertNotIn("Investigation", output)

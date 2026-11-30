@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 from collections import Counter
+from utils.language import message
 import json
 import tkinter as tk
 from tkinter import font as tkfont, ttk
@@ -34,13 +35,39 @@ CAUSES = {'bot_blocked': 'Otomatik erişim engellendi', 'forbidden': 'Erişim re
           'service_unavailable': 'Hizmet kullanılamıyor'}
 
 
+CAUSE_LABELS = {
+    'bot_blocked': 'Automated access blocked',
+    'forbidden': 'Access denied',
+    'blocked': 'Source access blocked',
+    'unsafe_target': 'Could not verify a public target',
+    'insufficient_input': 'Brand name is too short or generic',
+    'provider_error': 'Source returned an error',
+    'source_unavailable': 'Source unavailable',
+    'response_too_large': 'Response exceeded the size limit',
+    'cancelled': 'Stopped by the user',
+    'rate_limited': 'Rate limit reached',
+    'timeout': 'Request timed out',
+    'parser_mismatch': 'Could not verify profile evidence',
+    'network_error': 'Connection error',
+    'redirect_changed': 'Redirected to a different address',
+    'service_unavailable': 'Service unavailable',
+}
+
+FILTER_GROUPS = ("Tümü", "Bulundu", "Bulunamadı", "Doğrulanamadı", "Olası", "Manuel", "Kanıt yok", "Bilgi")
+GROUP_LABELS = {'Bilgi': 'Info', 'Bulunamadı': 'Not found', 'Bulundu': 'Found', 'Doğrulanamadı': 'Unverified', 'Kanıt yok': 'No evidence', 'Manuel': 'Manual', 'Olası': 'Possible', 'Tümü': 'All'}
+
+
+def group_label(group):
+    return message(GROUP_LABELS.get(group, group), group)
+
+
 def result_row(result: dict) -> dict:
     """Preserve every status, including manual and inconclusive email checks."""
     status = str(result.get('status', 'unknown')).lower()
     cause = str(result.get('unknown_cause') or result.get('diagnostic_cause') or '')
-    return {'site': str(result.get('platform') or result.get('service') or 'Alan adı'),
+    return {'site': str(result.get('platform') or result.get('service') or message('Domain', 'Alan adı')),
             'group': STATUS_GROUPS.get(status, 'Bilgi'),
-            'detail': str(CAUSES.get(cause) or result.get('detail') or status),
+            'detail': message(CAUSE_LABELS[cause], CAUSES[cause]) if cause in CAUSES else str(result.get('detail') or status),
             'url': str(result.get('url') or ''), 'status': status}
 
 
@@ -62,14 +89,14 @@ class ScanResultsMixin:
         self._scan_active = False
         self._scan_total = 0
         self._results_render_pending = False
-        self.result_filter = tk.StringVar(value='Tümü')
+        self.result_filter = tk.StringVar(value=group_label('Tümü'))
         self.result_query = tk.StringVar()
 
         cards = ctk.CTkFrame(parent, fg_color='transparent')
         cards.grid(row=2, column=0, sticky='ew', pady=(8, 8))
         self.result_counts = {}
         metrics = (
-            ('Tümü', 'Toplam kontrol', FOREGROUND),
+            ('Tümü', message('Total checks', 'Toplam kontrol'), FOREGROUND),
             ('Bulundu', 'Bulundu', ACCENT),
             ('Bulunamadı', 'Bulunamadı', MUTED),
             ('Doğrulanamadı', 'Doğrulanamadı', COLORS['Doğrulanamadı']),
@@ -83,7 +110,7 @@ class ScanResultsMixin:
                 card, text='0', height=26, text_color=color, font=ctk.CTkFont(size=20, weight='bold'),
             )
             number.pack(side='left', padx=(11, 7), pady=5)
-            ctk.CTkLabel(card, text=title, text_color=MUTED).pack(side='left', padx=(0, 8))
+            ctk.CTkLabel(card, text=group_label(title), text_color=MUTED).pack(side='left', padx=(0, 8))
             self.result_counts[key] = number
 
         panel = ctk.CTkFrame(parent, fg_color=SURFACE, corner_radius=12, border_width=1, border_color=BORDER)
@@ -93,14 +120,14 @@ class ScanResultsMixin:
         toolbar = ctk.CTkFrame(panel, fg_color='transparent')
         toolbar.grid(row=0, column=0, sticky='ew', padx=16, pady=(12, 8))
         toolbar.grid_columnconfigure(0, weight=1)
-        ctk.CTkLabel(toolbar, text='Tarama sonuçları', font=ctk.CTkFont(size=16, weight='bold'), text_color=FOREGROUND).grid(row=0, column=0, sticky='w')
+        ctk.CTkLabel(toolbar, text=message('Scan results', 'Tarama sonuçları'), font=ctk.CTkFont(size=16, weight='bold'), text_color=FOREGROUND).grid(row=0, column=0, sticky='w')
         self.results_summary = ctk.CTkLabel(toolbar, text='', text_color=MUTED)
         self.results_summary.grid(row=0, column=1, padx=12)
-        search = ctk.CTkEntry(toolbar, placeholder_text='Sonuçlarda ara…', width=180, height=30, fg_color=INK, border_color=BORDER)
+        search = ctk.CTkEntry(toolbar, placeholder_text=message('Search results…', 'Sonuçlarda ara…'), width=180, height=30, fg_color=INK, border_color=BORDER)
         self.result_search = search
         search.grid(row=0, column=2)
         search.bind('<KeyRelease>', lambda event: self._search_results())
-        filters = ctk.CTkSegmentedButton(panel, values=['Tümü', 'Bulundu', 'Bulunamadı', 'Doğrulanamadı', 'Olası', 'Manuel', 'Kanıt yok', 'Bilgi'], variable=self.result_filter,
+        filters = ctk.CTkSegmentedButton(panel, values=[group_label(group) for group in FILTER_GROUPS], variable=self.result_filter,
             command=lambda value: self._render_results(), selected_color=HOVER, selected_hover_color=HOVER, unselected_color=CONTROL, unselected_hover_color=HOVER, fg_color=CONTROL, height=30)
         filters.grid(row=1, column=0, sticky='ew', padx=16, pady=(0, 10))
 
@@ -117,7 +144,7 @@ class ScanResultsMixin:
         holder.grid_columnconfigure(0, weight=1)
         holder.grid_rowconfigure(0, weight=1)
         self.results_tree = ttk.Treeview(holder, columns=('site', 'status', 'detail'), show='headings', style='Mesa.Treeview', selectmode='browse', height=4)
-        for key, title, width in (('site', 'PLATFORM / HİZMET', 210), ('status', 'DURUM', 150), ('detail', 'AÇIKLAMA', 430)):
+        for key, title, width in (('site', message('PLATFORM / SERVICE', 'PLATFORM / HİZMET'), 210), ('status', message('STATUS', 'DURUM'), 150), ('detail', message('DETAILS', 'AÇIKLAMA'), 430)):
             self.results_tree.heading(key, text=title)
             self.results_tree.column(key, width=width, minwidth=100, stretch=True)
         self.results_tree.grid(row=0, column=0, sticky='nsew')
@@ -130,19 +157,19 @@ class ScanResultsMixin:
         self.results_tree.bind('<<TreeviewSelect>>', self._select_result)
         self.results_tree.bind('<Double-1>', lambda event: self._open_result())
         self.results_tree.bind('<Return>', lambda event: self._open_result())
-        self.empty_label = ctk.CTkLabel(holder, text='Henüz sonuç yok\nBir hedef girip bir arama türü seçin.', text_color=MUTED, font=ctk.CTkFont(size=14), fg_color=SURFACE)
+        self.empty_label = ctk.CTkLabel(holder, text=message('No results yet\nEnter a target and choose a search type.', 'Henüz sonuç yok\nBir hedef girip bir arama türü seçin.'), text_color=MUTED, font=ctk.CTkFont(size=14), fg_color=SURFACE)
         self.empty_label.place(relx=.5, rely=.55, anchor='center')
 
         footer = ctk.CTkFrame(panel, fg_color='transparent')
         footer.grid(row=3, column=0, sticky='ew', padx=16, pady=10)
         footer.grid_columnconfigure(0, weight=1)
-        self.result_detail = ctk.CTkLabel(footer, text='Bir satır seçerek ayrıntıları görüntüleyin.', text_color=MUTED, anchor='w', justify='left', wraplength=480)
+        self.result_detail = ctk.CTkLabel(footer, text=message('Select a row to view details.', 'Bir satır seçerek ayrıntıları görüntüleyin.'), text_color=MUTED, anchor='w', justify='left', wraplength=480)
         self.result_detail.grid(row=0, column=0, sticky='w')
-        self.copy_result_button = ctk.CTkButton(footer, text='Bağlantıyı kopyala', width=125, height=30, state='disabled', command=self._copy_result, fg_color=CONTROL, hover_color=BORDER)
+        self.copy_result_button = ctk.CTkButton(footer, text=message('Copy link', 'Bağlantıyı kopyala'), width=125, height=30, state='disabled', command=self._copy_result, fg_color=CONTROL, hover_color=BORDER)
         self.copy_result_button.grid(row=0, column=2, padx=8)
-        self.open_result_button = ctk.CTkButton(footer, text='Kaynağı aç ↗', width=100, height=30, state='disabled', command=self._open_result, fg_color=HOVER, hover_color=HOVER)
+        self.open_result_button = ctk.CTkButton(footer, text=message('Open source ↗', 'Kaynağı aç ↗'), width=100, height=30, state='disabled', command=self._open_result, fg_color=HOVER, hover_color=HOVER)
         self.open_result_button.grid(row=0, column=3)
-        self.evidence_button = ctk.CTkButton(footer, text='Kanıt', width=72, height=30, state='disabled', command=self._show_evidence, fg_color=CONTROL, hover_color=BORDER)
+        self.evidence_button = ctk.CTkButton(footer, text=message('Evidence', 'Kanıt'), width=72, height=30, state='disabled', command=self._show_evidence, fg_color=CONTROL, hover_color=BORDER)
         self.evidence_button.grid(row=0, column=1)
 
     def _begin_scan_results(self, total, kind):
@@ -152,7 +179,7 @@ class ScanResultsMixin:
         self._scan_control = ScanControl()
         self._only_platforms = None
         self._only_queries = None
-        self.pause_scan_button.configure(state='normal', text='Beklet')
+        self.pause_scan_button.configure(state='normal', text=message('Pause', 'Beklet'))
         self.stop_scan_button.configure(state='normal')
         self._scan_active = True
         self._scan_total = total
@@ -166,7 +193,7 @@ class ScanResultsMixin:
         self._scan_history_enabled = bool(self.chk_history.get())
         self._discover_links_enabled = bool(self.discover_links_checkbox.get())
         self.discover_links_checkbox.configure(state='disabled')
-        self.result_filter.set('Tümü')
+        self.result_filter.set(group_label('Tümü'))
         self.result_query.set('')
         self.result_search.delete(0, 'end')
         for button in (self.btn_user, self.btn_email):
@@ -176,7 +203,7 @@ class ScanResultsMixin:
             self.btn_intelligence.configure(state='disabled')
             self.intelligence_mode.configure(state='disabled')
         self.opt_profile.configure(state='disabled')
-        self.scan_status.configure(text=f'{kind} taranıyor…', text_color=ACCENT)
+        self.scan_status.configure(text=message('Scanning {kind}…', '{kind} taranıyor…', kind=kind), text_color=ACCENT)
         self.scan_progress.configure(mode='indeterminate')
         self.scan_progress.start()
         if not self._results_render_pending:
@@ -200,7 +227,7 @@ class ScanResultsMixin:
             self._result_rows.append(row)
             self._raw_results.append(dict(result))
         self._scan_total = max(self._scan_total, len(self._result_rows))
-        self.scan_status.configure(text=f'{len(self._result_rows)} / {self._scan_total} kontrol tamamlandı · Tarama sürüyor')
+        self.scan_status.configure(text=message('{done} / {total} checks complete · Scanning', '{done} / {total} kontrol tamamlandı · Tarama sürüyor', done=len(self._result_rows), total=self._scan_total))
         self.scan_progress.stop()
         self.scan_progress.configure(mode='determinate')
         self.scan_progress.set(min(len(self._result_rows) / max(self._scan_total, 1), 1))
@@ -218,7 +245,11 @@ class ScanResultsMixin:
         self.scan_progress.configure(mode='determinate')
         self.scan_progress.set(1)
         stopped = self.__dict__.get('_scan_control') is not None and self._scan_control.stopped.is_set()
-        self.scan_status.configure(text=f'{"Tarama durduruldu" if stopped else "Tarama tamamlandı"} · {len(results)} sonuç', text_color='#f2bd70' if stopped else ACCENT)
+        self.scan_status.configure(text=message(
+                '{status} · {count} results', '{status} · {count} sonuç',
+                status=message('Scan stopped', 'Tarama durduruldu') if stopped else message('Scan complete', 'Tarama tamamlandı'),
+                count=len(results),
+            ), text_color='#f2bd70' if stopped else ACCENT)
         self._record_research_scan(results)
         if index is not None:
             self.results_tree.selection_remove(str(index))
@@ -235,7 +266,7 @@ class ScanResultsMixin:
             self.stop_scan_button.configure(state='disabled')
         if self._scan_active:
             self.scan_progress.stop()
-            self.scan_status.configure(text='Tarama tamamlanamadı · İşlem günlüğünü inceleyin', text_color='#f2bd70')
+            self.scan_status.configure(text=message('Scan failed · Check the activity log', 'Tarama tamamlanamadı · İşlem günlüğünü inceleyin'), text_color='#f2bd70')
         self._scan_active = False
         self.opt_profile.configure(state='normal')
         self.discover_links_checkbox.configure(state='normal')
@@ -247,7 +278,9 @@ class ScanResultsMixin:
             button.configure(state='normal')
 
     def _render_results(self, *, selected_index=None):
-        rows = filter_rows(self._result_rows, self.result_filter.get(), self.result_query.get())
+        selected_group = self.result_filter.get()
+        group = next((key for key in FILTER_GROUPS if group_label(key) == selected_group), 'Tümü')
+        rows = filter_rows(self._result_rows, group, self.result_query.get())
         if selected_index is None:
             selected = self.results_tree.selection()
             selected_index = selected[0] if selected else None
@@ -260,7 +293,7 @@ class ScanResultsMixin:
             if id(row) in visible:
                 tags = (row['group'], 'alternate') if visible_index % 2 else (row['group'],)
                 self.results_tree.insert(
-                    '', 'end', iid=str(index), values=(row['site'], row['group'], row['detail']), tags=tags,
+                    '', 'end', iid=str(index), values=(row['site'], group_label(row['group']), row['detail']), tags=tags,
                 )
                 visible_index += 1
         if selected_index and self.results_tree.exists(selected_index):
@@ -269,11 +302,11 @@ class ScanResultsMixin:
         counts = Counter(row['group'] for row in self._result_rows)
         for group, label in self.result_counts.items():
             label.configure(text=str(len(self._result_rows) if group == 'Tümü' else counts[group]))
-        self.results_summary.configure(text=f'{len(rows)} / {len(self._result_rows)} sonuç' if self._result_rows else '')
+        self.results_summary.configure(text=message('{visible} / {total} results', '{visible} / {total} sonuç', visible=len(rows), total=len(self._result_rows)) if self._result_rows else '')
         if rows:
             self.empty_label.place_forget()
         else:
-            self.empty_label.configure(text='Eşleşen sonuç yok\nAramayı veya durum filtresini değiştirin.' if self._result_rows else 'Henüz sonuç yok\nBir hedef girip bir arama türü seçin.')
+            self.empty_label.configure(text=message('No matching results\nChange the search or status filter.', 'Eşleşen sonuç yok\nAramayı veya durum filtresini değiştirin.') if self._result_rows else message('No results yet\nEnter a target and choose a search type.', 'Henüz sonuç yok\nBir hedef girip bir arama türü seçin.'))
             self.empty_label.place(relx=.5, rely=.55, anchor='center')
 
     def _search_results(self):
@@ -298,7 +331,7 @@ class ScanResultsMixin:
             self.copy_result_button.configure(state=state)
             self.evidence_button.configure(state='normal')
         else:
-            self.result_detail.configure(text='Bir satır seçerek ayrıntıları görüntüleyin.')
+            self.result_detail.configure(text=message('Select a row to view details.', 'Bir satır seçerek ayrıntıları görüntüleyin.'))
             self.open_result_button.configure(state='disabled')
             self.copy_result_button.configure(state='disabled')
             self.evidence_button.configure(state='disabled')
@@ -323,32 +356,39 @@ class ScanResultsMixin:
         from utils.platform_health import load_cached_health_summary
         result = self._raw_results[int(selected[0])]
         card = result.get('evidence_card') or evidence_card(result)
-        labels = {'checked_at': 'Kontrol zamanı', 'source_url': 'Kaynak', 'http_status': 'HTTP durumu',
-                  'detector': 'Doğrulama yöntemi', 'reason': 'Açıklama', 'unknown_cause': 'Belirsizlik nedeni'}
-        lines = [str(result.get('platform') or result.get('service') or 'Kanıt kartı'), '']
+        labels = {'checked_at': message('Checked at', 'Kontrol zamanı'), 'source_url': message('Source', 'Kaynak'), 'http_status': message('HTTP status', 'HTTP durumu'),
+                  'detector': message('Verification method', 'Doğrulama yöntemi'), 'reason': message('Details', 'Açıklama'), 'unknown_cause': message('Reason for uncertainty', 'Belirsizlik nedeni')}
+        lines = [str(result.get('platform') or result.get('service') or message('Evidence card', 'Kanıt kartı')), '']
         lines += [f'{label}: {card.get(key) or "—"}' for key, label in labels.items()]
-        origins = {'response': 'Gözlemlenen yanıt', 'public_record_link': 'Herkese açık kayıt bağlantısı',
-                   'unavailable': 'Kaynak yok'}
-        claims = {'candidate_only': 'Aday eşleşme', 'profile_presence_only': 'Profil varlığı',
-                  'public_record_only': 'Herkese açık kayıt', 'breach_listing_only': 'İhlal listesi kaydı',
-                  'none': 'Doğrulanmış iddia yok'}
+        origins = {'response': message('Observed response', 'Gözlemlenen yanıt'), 'public_record_link': message('Public record link', 'Herkese açık kayıt bağlantısı'),
+                   'unavailable': message('Source unavailable', 'Kaynak yok')}
+        claims = {'candidate_only': message('Candidate match', 'Aday eşleşme'), 'profile_presence_only': message('Profile presence', 'Profil varlığı'),
+                  'public_record_only': message('Public record', 'Herkese açık kayıt'), 'breach_listing_only': message('Breach listing', 'İhlal listesi kaydı'),
+                  'none': message('No verified claim', 'Doğrulanmış iddia yok')}
         lines += [
-            'Kaynak türü: ' + origins.get(str(card.get('source_type')), 'Belirtilmemiş'),
-            'Kanıt kapsamı: ' + claims.get(str(card.get('identity_claim')), 'Belirtilmemiş'),
+            message('Source type: ', 'Kaynak türü: ') + origins.get(str(card.get('source_type')), message('Unspecified', 'Belirtilmemiş')),
+            message('Evidence scope: ', 'Kanıt kapsamı: ') + claims.get(str(card.get('identity_claim')), message('Unspecified', 'Belirtilmemiş')),
         ]
-        lines += ['', 'KAYNAĞI GÖRÜLEBİLEN ALANLAR']
+        lines += ['', message('FIELDS WITH SOURCES', 'KAYNAĞI GÖRÜLEBİLEN ALANLAR')]
         for field in card.get('fields', []):
-            lines.append(f"{field.get('field')}: {field.get('value')}\n  Kaynak alan: {field.get('source')}")
-        lines += ['', 'EŞLEŞEN DOĞRULAMA KURALLARI', json.dumps(card.get('rules', []), ensure_ascii=False, indent=2)]
+            lines.append(message(
+                "{field}: {value}\n  Source field: {source}",
+                "{field}: {value}\n  Kaynak alan: {source}",
+                field=field.get('field'), value=field.get('value'), source=field.get('source'),
+            ))
+        lines += ['', message('MATCHED VERIFICATION RULES', 'EŞLEŞEN DOĞRULAMA KURALLARI'), json.dumps(card.get('rules', []), ensure_ascii=False, indent=2)]
         if result.get('discovered_from'):
-            lines += ['', 'BU HESABA BAĞLANTI VEREN KAYNAK', str(result['discovered_from'].get('source_url', ''))]
+            lines += ['', message('SOURCE LINKING TO THIS ACCOUNT', 'BU HESABA BAĞLANTI VEREN KAYNAK'), str(result['discovered_from'].get('source_url', ''))]
         health = load_cached_health_summary() or {}
         for item in health.get('items', []):
             if item.get('platform') == result.get('platform'):
-                lines += ['', 'SİTE KURALI SAĞLIĞI', f"Son referans çifti doğrulaması: {item.get('last_reference_success_at') or 'Henüz yok'}"]
+                lines += ['', message('SITE RULE HEALTH', 'SİTE KURALI SAĞLIĞI'), message(
+                    "Last reference pair check: {checked}", "Son referans çifti doğrulaması: {checked}",
+                    checked=item.get('last_reference_success_at') or message('Not recorded', 'Henüz yok'),
+                )]
                 break
-        lines += ['', 'Profil varlığı ve herkese açık beyanlar, gerçek kişi sahipliğini kanıtlamaz.']
-        self._show_document('Kanıt kartı', '\n'.join(lines))
+        lines += ['', message('Profile presence and public declarations do not establish ownership or identity.', 'Profil varlığı ve herkese açık beyanlar, gerçek kişi sahipliğini kanıtlamaz.')]
+        self._show_document(message('Evidence card', 'Kanıt kartı'), '\n'.join(lines))
 
     def _open_result(self):
         row = self._selected_result()

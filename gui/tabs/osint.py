@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+from utils.language import message
+
 import asyncio
 from tkinter import messagebox
 
@@ -52,7 +54,7 @@ class OsintTabMixin:
             suffix = f" | {checked_at}" if checked_at else ""
             self.lbl_health_summary.configure(text=f"Platform Health: {text}{suffix}")
         else:
-            self.lbl_health_summary.configure(text="Platform Health: not checked yet")
+            self.lbl_health_summary.configure(text=message('Platform Health: not checked yet', 'Platform sağlığı: henüz kontrol edilmedi'))
 
     def setup_osint_tab(self):
         tab = self.tabview.tab("OSINT")
@@ -62,11 +64,11 @@ class OsintTabMixin:
         search.grid(row=0, column=0, sticky="ew")
         search.grid_columnconfigure(0, weight=1)
         ctk.CTkLabel(
-            search, text="Dijital izlerini keşfet", text_color=FOREGROUND,
+            search, text=message('Explore your digital footprint', 'Dijital izlerini keşfet'), text_color=FOREGROUND,
             font=ctk.CTkFont(size=20, weight="bold"), height=25,
         ).grid(row=0, column=0, sticky="w", padx=16, pady=(8, 3))
         self.osint_entry = ctk.CTkEntry(
-            search, placeholder_text="Kullanıcı adı, e-posta veya alan adı", height=38,
+            search, placeholder_text=message('Username, email, or domain', 'Kullanıcı adı, e-posta veya alan adı'), height=38,
             font=self.font_ui, fg_color=INK, border_color=BORDER, corner_radius=8,
         )
         self.osint_entry.grid(row=1, column=0, sticky="ew", padx=16, pady=(0, 4))
@@ -74,10 +76,10 @@ class OsintTabMixin:
         actions = ctk.CTkFrame(search, fg_color="transparent")
         actions.grid(row=2, column=0, sticky="ew", padx=16, pady=(0, 5))
         buttons = (
-            ("btn_user", "Kullanıcı adı ara", self.start_username_osint),
-            ("btn_email", "E-posta ara", self.start_email_osint),
-            ("btn_domain", "Alan adı araştır", self.start_domain_research),
-            ("btn_dork", "Arama bağlantıları", self.do_dork),
+            ("btn_user", message('Search username', 'Kullanıcı adı ara'), self.start_username_osint),
+            ("btn_email", message('Search email', 'E-posta ara'), self.start_email_osint),
+            ("btn_domain", message('Research domain', 'Alan adı araştır'), self.start_domain_research),
+            ("btn_dork", message('Search links', 'Arama bağlantıları'), self.do_dork),
         )
         for index, (attribute, label, command) in enumerate(buttons):
             actions.grid_columnconfigure(index, weight=1, uniform="search-actions")
@@ -94,7 +96,7 @@ class OsintTabMixin:
         settings = ctk.CTkFrame(search, fg_color="transparent")
         settings.grid(row=3, column=0, sticky="ew", padx=16, pady=(0, 4))
         settings.grid_columnconfigure(2, weight=1)
-        self.lbl_profile = ctk.CTkLabel(settings, text="Tarama kapsamı", text_color=MUTED)
+        self.lbl_profile = ctk.CTkLabel(settings, text=message('Scan profile', 'Tarama kapsamı'), text_color=MUTED)
         self.lbl_profile.grid(row=0, column=0, padx=(0, 8))
         self.opt_profile = ctk.CTkOptionMenu(
             settings, values=list(PROFILE_ORDER), variable=self.profile_var, width=130,
@@ -102,18 +104,18 @@ class OsintTabMixin:
         )
         self.opt_profile.grid(row=0, column=1)
         self.discover_links_checkbox = ctk.CTkCheckBox(
-            settings, text="Bağlantılardan keşfet", checkbox_width=16, checkbox_height=16,
+            settings, text=message('Discover linked profiles', 'Bağlantılardan keşfet'), checkbox_width=16, checkbox_height=16,
             font=ctk.CTkFont(size=12), fg_color=ACCENT,
         )
         self.discover_links_checkbox.grid(row=0, column=2, padx=10, sticky="w")
         self.chk_history = ctk.CTkCheckBox(
-            settings, text="Yerel geçmişe kaydet", font=ctk.CTkFont(size=12),
+            settings, text=message('Save local history', 'Yerel geçmişe kaydet'), font=ctk.CTkFont(size=12),
             checkbox_width=16, checkbox_height=16, fg_color=ACCENT,
         )
         self.chk_history.grid(row=0, column=3, padx=(0, 8))
         self.chk_history.select()
         self.btn_clear_history = ctk.CTkButton(
-            settings, text="Geçmişi temizle", command=self.clear_local_history, width=115, height=28,
+            settings, text=message('Clear history', 'Geçmişi temizle'), command=self.clear_local_history, width=115, height=28,
             fg_color="transparent", border_width=1, border_color=BORDER, hover_color=BORDER, text_color=MUTED,
         )
         self.btn_clear_history.grid(row=0, column=4)
@@ -122,20 +124,20 @@ class OsintTabMixin:
         health = ctk.CTkFrame(tab, fg_color="transparent")
         health.grid(row=1, column=0, sticky="ew", pady=(10, 0))
         health.grid_columnconfigure(0, weight=1)
-        self.lbl_health_summary = ctk.CTkLabel(health, text="Platform Health: not checked yet", font=ctk.CTkFont(size=11), text_color=MUTED, anchor="w", wraplength=620)
+        self.lbl_health_summary = ctk.CTkLabel(health, text=message('Platform Health: not checked yet', 'Platform sağlığı: henüz kontrol edilmedi'), font=ctk.CTkFont(size=11), text_color=MUTED, anchor="w", wraplength=620)
         self.lbl_health_summary.grid(row=0, column=0, sticky="w")
-        self.chk_health_live = ctk.CTkSwitch(health, text="Canlı kontrol", variable=self.health_live_var, font=ctk.CTkFont(size=12), switch_width=30, switch_height=16, progress_color=ACCENT)
+        self.chk_health_live = ctk.CTkSwitch(health, text=message('Live check', 'Canlı kontrol'), variable=self.health_live_var, font=ctk.CTkFont(size=12), switch_width=30, switch_height=16, progress_color=ACCENT)
         self.chk_health_live.grid(row=0, column=1, padx=12)
-        self.btn_health = ctk.CTkButton(health, text="Platform sağlığı", command=self.start_platform_health_check, width=125, height=28, fg_color=CONTROL, hover_color=BORDER)
+        self.btn_health = ctk.CTkButton(health, text=message('Platform health', 'Platform sağlığı'), command=self.start_platform_health_check, width=125, height=28, fg_color=CONTROL, hover_color=BORDER)
         self.btn_health.grid(row=0, column=2)
-        self.btn_validate = ctk.CTkButton(health, text='Kuralları doğrula', command=self.start_reference_validation, width=125, height=28, fg_color=CONTROL, hover_color=BORDER)
+        self.btn_validate = ctk.CTkButton(health, text=message('Validate rules', 'Kuralları doğrula'), command=self.start_reference_validation, width=125, height=28, fg_color=CONTROL, hover_color=BORDER)
         self.btn_validate.grid(row=0, column=3, padx=(8, 0))
         self.setup_scan_results(tab)
 
     def clear_local_history(self):
         if not messagebox.askyesno(
-            "Clear local scan history",
-            "Stored local snapshots will be removed. Continue?",
+            message('Clear local scan history', 'Yerel tarama geçmişini temizle'),
+            message('Stored local snapshots will be removed. Continue?', 'Yerel tarama kayıtları silinecek. Devam edilsin mi?'),
             parent=self,
         ):
             return
@@ -159,7 +161,7 @@ class OsintTabMixin:
 
     def start_reference_validation(self):
         self.btn_validate.configure(state='disabled')
-        self.print_to_terminal('  [i] Referans profil ve negatif kontrol çiftleri doğrulanıyor. Son kontroller 24 saat önbellekte tutulur.')
+        self.print_to_terminal(message('  [i] Validating reference profile and negative control pairs. Results are cached for 24 hours.', '  [i] Referans profil ve negatif kontrol çiftleri doğrulanıyor. Son kontroller 24 saat önbellekte tutulur.'))
         self.run_in_thread(self.do_platform_health_check, True, True)
 
     def do_platform_health_check(self, live: bool = False, reference_only: bool = False):
@@ -188,10 +190,10 @@ class OsintTabMixin:
                 )
             self.post_ui(self.lbl_health_summary.configure, text=f"Platform Health: {summary}")
             if self.__dict__.get('results_tree') is not None:
-                lines = ['PLATFORM KURALLARININ SAĞLIĞI', '']
+                lines = [message('PLATFORM RULE HEALTH', 'PLATFORM KURALLARININ SAĞLIĞI'), '']
                 for item in result.get('items', []):
-                    lines.append(f"{item.get('platform')} · {item.get('state')}\n  {item.get('detail', '')}\n  Son referans çifti: {item.get('last_reference_success_at') or 'Henüz doğrulanmadı'}")
-                self.post_ui(self._show_document, 'Platform sağlığı', '\n'.join(lines))
+                    lines.append(f"{item.get('platform')} · {item.get('state')}\n  {item.get('detail', '')}\n  Son referans çifti: {item.get('last_reference_success_at') or message('Not yet verified', 'Henüz doğrulanmadı')}")
+                self.post_ui(self._show_document, message('Platform health', 'Platform sağlığı'), '\n'.join(lines))
         finally:
             if self.__dict__.get('btn_validate') is not None:
                 self.post_ui(self.btn_validate.configure, state='normal')
@@ -224,7 +226,7 @@ class OsintTabMixin:
             f"{len(ACCOUNT_PLATFORMS) - len(account_platforms)} account services excluded."
         )
         self._prepare_scan_context('email', target, profile)
-        self._begin_scan_results(len(account_platforms) + len(breach_platforms) + 1, 'E-posta')
+        self._begin_scan_results(len(account_platforms) + len(breach_platforms) + 1, message('Email', 'E-posta'))
         self.run_in_thread(self.do_email_osint, target, profile)
 
     def do_email_osint(self, target: str, profile: str = DEFAULT_SCAN_PROFILE):
@@ -351,7 +353,7 @@ class OsintTabMixin:
             "platforms run first; matches are shown immediately."
         )
         self._prepare_scan_context('username', target, profile)
-        self._begin_scan_results(len(selected_platforms), 'Kullanıcı adı')
+        self._begin_scan_results(len(selected_platforms), message('Username', 'Kullanıcı adı'))
         self.run_in_thread(self.do_username_osint, target, profile)
 
     def do_username_osint(self, target: str, profile: str = DEFAULT_SCAN_PROFILE):
@@ -426,10 +428,10 @@ class OsintTabMixin:
         try:
             target = normalize_domain(target)
         except ValueError:
-            self.print_to_terminal('  [-] ERROR: example.com biçiminde bir alan adı girin.')
+            self.print_to_terminal(message('  [-] ERROR: Enter a domain such as example.com.', '  [-] ERROR: example.com biçiminde bir alan adı girin.'))
             return
         self._prepare_scan_context('domain', target)
-        self._begin_scan_results(9, 'Alan adı')
+        self._begin_scan_results(9, message('Domain', 'Alan adı'))
         self.run_in_thread(self.do_domain_research, target)
 
     def do_domain_research(self, target):
@@ -447,15 +449,15 @@ class OsintTabMixin:
                     return None
             report = asyncio.run(controlled_domain())
             if report is None:
-                self.post_ui(self._complete_scan_results, [{'service': target, 'status': 'UNKNOWN', 'detail': 'Tarama durduruldu', 'unknown_cause': 'cancelled'}])
+                self.post_ui(self._complete_scan_results, [{'service': target, 'status': 'UNKNOWN', 'detail': message('Scan stopped', 'Tarama durduruldu'), 'unknown_cause': 'cancelled'}])
                 return
             rows = []
             for name, record in list(report['dns'].items()) + [('RDAP', report['rdap'])] + list(report.get('security', {}).items()):
-                descriptions = {'missing': 'Kayıt bulunamadı', 'multiple_records': 'Birden fazla politika kaydı var; yapılandırmayı inceleyin',
-                                'permits_all': 'SPF tüm göndericilere izin veriyor', 'policy_present': 'SPF kaydı var; tam politika değerlendirmesi yapılmadı',
-                                'monitoring_only': 'DMARC p=none: yalnızca izleme', 'enforcement_policy': f'DMARC politikası: {record.get("policy", "")}',
-                                'invalid_policy': 'DMARC politikası eksik veya geçersiz', 'validated_by_resolver': 'DNSSEC yanıtı çözücü tarafından doğrulandı',
-                                'not_authenticated': 'DNSSEC yanıtı doğrulanmış olarak işaretlenmedi', 'unknown': 'Doğrulanamadı'}
+                descriptions = {'missing': message('Record not found', 'Kayıt bulunamadı'), 'multiple_records': message('Multiple policy records. Review the configuration.', 'Birden fazla politika kaydı var; yapılandırmayı inceleyin'),
+                                'permits_all': message('SPF permits all senders', 'SPF tüm göndericilere izin veriyor'), 'policy_present': message('SPF record present. Full policy was not evaluated.', 'SPF kaydı var; tam politika değerlendirmesi yapılmadı'),
+                                'monitoring_only': message('DMARC p=none: monitoring only', 'DMARC p=none: yalnızca izleme'), 'enforcement_policy': f'DMARC politikası: {record.get("policy", "")}',
+                                'invalid_policy': message('DMARC policy missing or invalid', 'DMARC politikası eksik veya geçersiz'), 'validated_by_resolver': message('DNSSEC response validated by the resolver', 'DNSSEC yanıtı çözücü tarafından doğrulandı'),
+                                'not_authenticated': message('DNSSEC response was not marked as validated', 'DNSSEC yanıtı doğrulanmış olarak işaretlenmedi'), 'unknown': message('Unverified', 'Doğrulanamadı')}
                 detail = descriptions.get(record.get('assessment')) or record.get('reason') or record['status']
                 if name == 'Certificate transparency' and record['status'] == 'FOUND':
                     detail = f'{len(record.get("names", []))} sertifika adayı; çalışan hizmet kanıtı değildir'

@@ -33,6 +33,7 @@ from utils.display import (
 from utils.correlation import build_identity_correlation
 from utils.helpers import is_valid_email, is_valid_username_query
 from utils.history import clear_scan_history, save_and_diff_scan
+from utils.language import language, message, using_language
 from utils.risk import compute_risk
 from utils.remediation import build_remediation_report
 from utils.profiles import (
@@ -52,21 +53,22 @@ def build_parser() -> argparse.ArgumentParser:
     """Create the CLI argument parser."""
     parser = argparse.ArgumentParser(
         prog="mesa",
+        allow_abbrev=False,
         description=(
-            "Mesa\n"
-            "    Public-source OSINT and exposure reporting for Windows, macOS, and Linux."
+            message('Mesa\n    Public-source OSINT and exposure reporting for Windows, macOS, and Linux.', 'Mesa\n    Windows, macOS ve Linux için açık kaynak istihbaratı ve görünürlük raporları.')
         ),
         formatter_class=argparse.RawDescriptionHelpFormatter,
         epilog=(
-            "Examples:\n"
+            message("Examples:\n", "Örnekler:\n")
+            +
             "  %(prog)s --email user@example.com\n"
             "  %(prog)s --username username\n"
             "  %(prog)s --profile quick --username username\n"
             "  %(prog)s --profile standard --email user@example.com\n"
             "  %(prog)s --profile deep --username username\n"
             "  %(prog)s --username username --search-dork\n"
-            "\n"
-            "Profiles:\n"
+            + message("\nProfiles:\n", "\nProfiller:\n")
+            +
             "  quick        Verified sources; up to 6 concurrent requests; 0.5s/site baseline.\n"
             "  standard     Balanced coverage; up to 4 concurrent requests; 1s/site baseline.\n"
             "  deep         Full coverage; up to 2 concurrent requests; 2s/site baseline;\n"
@@ -77,84 +79,85 @@ def build_parser() -> argparse.ArgumentParser:
 
     osint_group = parser.add_argument_group(
         "OSINT",
-        "Investigate targets using public email, username, and web sources.",
+        message('Investigate targets using public email, username, and web sources.', 'Herkese açık e-posta, kullanıcı adı ve web kaynaklarını incele.'),
     )
     osint_group.add_argument(
         "--email",
         "-e",
         type=str,
         metavar="EMAIL",
-        help="Email address to scan",
+        help=message('Email address to scan', 'Taranacak e-posta adresi'),
     )
     osint_group.add_argument(
         "--username",
         "-u",
         type=str,
         metavar="USERNAME",
-        help="Username to scan",
+        help=message('Username to scan', 'Taranacak kullanıcı adı'),
     )
     osint_group.add_argument(
         "--search-dork",
         action="store_true",
-        help="Generate search-engine links for an email or username",
+        help=message('Generate search-engine links for an email or username', 'E-posta veya kullanıcı adı için arama bağlantıları oluştur'),
     )
-    osint_group.add_argument('--discover-linked', action='store_true', help='Check up to 10 declared catalog profile links, one hop only')
-    osint_group.add_argument('--domain', metavar='DOMAIN', help='Research a public domain through DNS and authoritative RDAP')
-    osint_group.add_argument('--web-history', metavar='DOMAIN', help='List archived website captures with dates and source links')
-    osint_group.add_argument('--brand-research', metavar='DOMAIN', help='Find passive certificate-based lookalike candidates; not verified impersonation')
-    osint_group.add_argument('--organization', metavar='DOMAIN', help='Extract public references from the organization homepage')
-    osint_group.add_argument('--mentions', metavar='QUERY', help='Find public news mentions; relevance requires review')
-    osint_group.add_argument('--passive-subdomains', action='store_true', help='Include certificate-log subdomain candidates with --domain')
-    osint_group.add_argument('--validate-sites', action='store_true', help='Validate configured public reference/negative pairs; cache lasts 24 hours')
+    osint_group.add_argument('--discover-linked', action='store_true', help=message('Check up to 10 declared catalog profile links, one hop only', 'Katalogdaki en fazla 10 doğrudan profil bağlantısını kontrol et'))
+    osint_group.add_argument('--domain', metavar='DOMAIN', help=message('Research a public domain through DNS and authoritative RDAP', 'Herkese açık alan adını DNS ve yetkili RDAP ile araştır'))
+    osint_group.add_argument('--web-history', metavar='DOMAIN', help=message('List archived website captures with dates and source links', 'Arşivlenmiş sayfaları tarih ve kaynak bağlantılarıyla listele'))
+    osint_group.add_argument('--brand-research', metavar='DOMAIN', help=message('Find passive certificate-based lookalike candidates; not verified impersonation', 'Sertifika kayıtlarında benzer alan adı adayları bul'))
+    osint_group.add_argument('--organization', metavar='DOMAIN', help=message('Extract public references from the organization homepage', 'Kurumun ana sayfasındaki herkese açık referansları çıkar'))
+    osint_group.add_argument('--mentions', metavar='QUERY', help=message('Find public news mentions; relevance requires review', 'Açık haber kaynaklarında bahsedilmeleri bul'))
+    osint_group.add_argument('--passive-subdomains', action='store_true', help=message('Include certificate-log subdomain candidates with --domain', '--domain ile sertifika kayıtlarındaki alt alan adaylarını ekle'))
+    osint_group.add_argument('--validate-sites', action='store_true', help=message('Validate configured public reference/negative pairs; cache lasts 24 hours', 'Referans ve negatif kontrol çiftlerini doğrula (24 saat önbellek)'))
     osint_group.add_argument(
         "--show-manual",
         action="store_true",
-        help="Show services that require manual email investigation",
+        help=message('Show services that require manual email investigation', 'Elle inceleme gerektiren e-posta servislerini göster'),
     )
     osint_group.add_argument(
         "--show-actions",
         action="store_true",
-        help="Show detailed remediation and privacy action links",
+        help=message('Show detailed remediation and privacy action links', 'Gizlilik ve iyileştirme bağlantılarını göster'),
     )
     osint_group.add_argument(
         "--profile",
         type=str,
         choices=list(PROFILE_ORDER),
         default=DEFAULT_SCAN_PROFILE,
-        help="Choose a scan profile: quick, standard, deep, username-only, or email-only",
+        help=message('Choose a scan profile: quick, standard, deep, username-only, or email-only', 'Tarama profili seç: quick, standard, deep, username-only veya email-only'),
     )
     osint_group.add_argument(
         "--health-check",
         action="store_true",
-        help="Check platform and detector health using schema checks",
+        help=message('Check platform and detector health using schema checks', 'Platformları ve doğrulama kurallarını şemaya göre kontrol et'),
     )
     osint_group.add_argument(
         "--health-check-live",
         action="store_true",
-        help="Also run safe live probes during the platform health check",
+        help=message('Also run safe live probes during the platform health check', 'Platform sağlığı kontrolüne canlı sorguları ekle'),
     )
 
-    general_group = parser.add_argument_group("General Options")
-    general_group.add_argument('--menu', action='store_true', help='Open the interactive terminal menu (TTY only)')
-    general_group.add_argument('--no-animation', action='store_true', help='Disable the cosmetic terminal boot')
-    general_group.add_argument('--no-color', action='store_true', help='Disable terminal colors')
+    general_group = parser.add_argument_group(message('General Options', 'Genel seçenekler'))
+    general_group.add_argument("--lang", choices=("en", "tr"), help=message("Interface language", "Arayüz dili"))
+    general_group.add_argument('--menu', action='store_true', help=message('Open the interactive terminal menu (TTY only)', 'Etkileşimli terminal menüsünü aç'))
+    general_group.add_argument('--no-animation', action='store_true', help=message('Disable the cosmetic terminal boot', 'Terminal açılış animasyonunu kapat'))
+    general_group.add_argument('--no-color', action='store_true', help=message('Disable terminal colors', 'Terminal renklerini kapat'))
     general_group.add_argument(
         "--version",
         action="version",
         version=f"Mesa {__version__}",
-        help="Show the version and exit",
+        help=message('Show the version and exit', 'Sürümü göster ve çık'),
     )
     general_group.add_argument(
         "--dry-run",
         "-d",
         action="store_true",
-        help="Preview --clear-history without deleting stored scans",
+        help=message('Preview --clear-history without deleting stored scans', 'Tarama kayıtlarını silmeden --clear-history işlemini önizle'),
     )
     general_group.add_argument(
         "--yes",
         "-y",
         action="store_true",
-        help="Confirm deletion of local Mesa scan history",
+        help=message('Confirm deletion of local Mesa scan history', 'Yerel Mesa geçmişinin silinmesini onayla'),
     )
     general_group.add_argument(
         "--report",
@@ -162,27 +165,27 @@ def build_parser() -> argparse.ArgumentParser:
         type=str,
         metavar="FORMAT",
         choices=["html", "json"],
-        help="Write results as HTML or JSON",
+        help=message('Write results as HTML or JSON', 'Sonuçları HTML veya JSON olarak yaz'),
     )
     general_group.add_argument(
         "--gui",
         action="store_true",
-        help="Launch the graphical interface",
+        help=message('Launch the graphical interface', 'Grafik arayüzü aç'),
     )
     general_group.add_argument(
         "--no-banner",
         action="store_true",
-        help="Hide the startup banner",
+        help=message('Hide the startup banner', 'Açılış bannerını gizle'),
     )
     general_group.add_argument(
         "--no-history",
         action="store_true",
-        help="Disable local scan history and diff comparisons",
+        help=message('Disable local scan history and diff comparisons', 'Yerel geçmişi ve karşılaştırmaları kapat'),
     )
     general_group.add_argument(
         "--clear-history",
         action="store_true",
-        help="Safely clear local scan history",
+        help=message('Safely clear local scan history', 'Yerel tarama geçmişini temizle'),
     )
 
     return parser
@@ -194,29 +197,30 @@ def confirm_destructive_action(args: argparse.Namespace) -> bool:
         return True
 
     if not sys.stdin.isatty():
-        print_error("Permanent operation not confirmed. Use --dry-run first or explicitly add --yes.")
+        print_error(message('Permanent operation not confirmed. Use --dry-run first or explicitly add --yes.', 'İşlem onaylanmadı. Önce --dry-run kullanın veya --yes ekleyin.'))
         return False
 
     try:
-        answer = input("Clear locally stored Mesa scan history? [y/N]: ")
+        answer = input(message('Clear locally stored Mesa scan history? [y/N]: ', 'Yerel Mesa geçmişi silinsin mi? [e/H]: '))
     except (EOFError, KeyboardInterrupt):
         console.print()
         return False
 
-    if answer.strip().casefold() in {"y", "yes"}:
+    accepted = {"e", "evet", "y", "yes"} if language() == "tr" else {"y", "yes"}
+    if answer.strip().casefold() in accepted:
         return True
-    print_warning("Operation cancelled by the user.")
+    print_warning(message('Operation cancelled by the user.', 'İşlem kullanıcı tarafından iptal edildi.'))
     return False
 
 
 def handle_email(email: str, *, show_manual: bool = False, profile: str = DEFAULT_SCAN_PROFILE) -> dict:
     """Run an email OSINT scan."""
     if not is_valid_email(email):
-        print_error(f"Invalid email format: {email}")
+        print_error(message("Invalid email format: {email}", "Geçersiz e-posta biçimi: {email}", email=email))
         sys.exit(1)
 
-    print_section("Email OSINT")
-    print_info(f"Scanning: [bold]{email}[/bold]")
+    print_section(message('Email OSINT', 'E-posta OSINT'))
+    print_info(message("Scanning: [bold]{target}[/bold]", "Taranıyor: [bold]{target}[/bold]", target=email))
     console.print()
 
     from osint.checker import run_email_check
@@ -248,14 +252,14 @@ def handle_email(email: str, *, show_manual: bool = False, profile: str = DEFAUL
 def handle_username(username: str, *, profile: str = DEFAULT_SCAN_PROFILE, discover_links: bool = False) -> dict:
     """Run a username OSINT scan."""
     if is_valid_email(username):
-        print_error("This input looks like an email address. Use --email instead.")
+        print_error(message('This input looks like an email address. Use --email instead.', 'Bu girdi bir e-posta adresine benziyor. --email kullanın.'))
         sys.exit(1)
     if not is_valid_username_query(username):
-        print_error("Username must contain 1-100 printable characters.")
+        print_error(message('Username must contain 1-100 printable characters.', 'Kullanıcı adı 1–100 yazdırılabilir karakter içermeli.'))
         sys.exit(1)
 
-    print_section("Username OSINT")
-    print_info(f"Scanning: [bold]{username}[/bold]")
+    print_section(message('Username OSINT', 'Kullanıcı adı OSINT'))
+    print_info(message("Scanning: [bold]{target}[/bold]", "Taranıyor: [bold]{target}[/bold]", target=username))
     console.print()
 
     from osint.username_checker import USERNAME_PLATFORMS, run_username_check
@@ -277,7 +281,7 @@ def handle_username(username: str, *, profile: str = DEFAULT_SCAN_PROFILE, disco
 
 def handle_dork(target: str) -> dict:
     """Generate search engine dork links."""
-    print_section("Search Dork Results")
+    print_section(message('Search Dork Results', 'Arama bağlantıları'))
     from osint.dorking import generate_dorks
     from utils.display import print_dork_results
 
@@ -297,7 +301,7 @@ def launch_gui(logger: logging.Logger, parser: argparse.ArgumentParser) -> None:
         safe_log(logger, logging.ERROR, "GUI import failed")
         show_banner()
         parser.print_help()
-        print_error("\nGUI modules could not be loaded. You may need to install requirements.txt.")
+        print_error(message('\nGUI modules could not be loaded. You may need to install requirements.txt.', '\nGrafik arayüz bileşenleri yüklenemedi. requirements.txt dosyasındaki bağımlılıkları kurmanız gerekebilir.'))
         sys.exit(1)
     except Exception as exc:
         safe_log(logger, logging.ERROR, "GUI startup failed: %s", exc)
@@ -309,15 +313,23 @@ def launch_gui(logger: logging.Logger, parser: argparse.ArgumentParser) -> None:
 
 def main(argv=None) -> None:
     """Main entry point."""
+    arguments = sys.argv[1:] if argv is None else list(argv)
+    selection = argparse.ArgumentParser(prog="mesa", add_help=False, allow_abbrev=False)
+    selection.add_argument("--lang", choices=("en", "tr"), default=language())
+    options, action_arguments = selection.parse_known_args(arguments)
+    with using_language(options.lang):
+        _run(arguments, action_arguments)
+
+
+def _run(arguments, action_arguments):
     configure_logging()
     logger = get_logger("cli")
     parser = build_parser()
-    arguments = sys.argv[1:] if argv is None else list(argv)
     if hasattr(parser, 'color') and ('--no-color' in arguments or console.no_color):
         parser.color = False
     args = parser.parse_args(arguments)
-    if args.menu and any(flag not in ('--menu', '--no-animation', '--no-color', '--no-banner') for flag in arguments):
-        parser.error('--menu cannot be combined with a scan or another action')
+    if args.menu and any(flag not in ('--menu', '--no-animation', '--no-color', '--no-banner') for flag in action_arguments):
+        parser.error(message('--menu cannot be combined with a scan or another action', '--menu bir tarama veya başka bir işlemle birlikte kullanılamaz'))
     if args.no_color:
         console.no_color = True
 
@@ -326,7 +338,7 @@ def main(argv=None) -> None:
     if args.username:
         args.username = args.username.strip()
 
-    if not arguments or args.menu or all(flag in ('--no-animation', '--no-color', '--no-banner') for flag in arguments):
+    if args.menu or all(flag in ('--no-animation', '--no-color', '--no-banner') for flag in action_arguments):
         from utils.terminal_home import run_menu
         try:
             if not arguments:
@@ -364,7 +376,7 @@ def main(argv=None) -> None:
         if not args.no_banner and args.report != 'json':
             show_banner()
         parser.print_help()
-        print_error("Specify an operation, for example --email, --username, or --domain.")
+        print_error(message('Specify an operation, for example --email, --username, or --domain.', '--email, --username veya --domain gibi bir işlem seçin.'))
         sys.exit(2)
 
     scan_profile = normalize_scan_profile(args.profile)
@@ -386,10 +398,10 @@ def main(argv=None) -> None:
 
     if args.clear_history:
         if args.dry_run:
-            print_info("Preview: Mesa would clear locally stored scan history.")
+            print_info(message('Preview: Mesa would clear locally stored scan history.', 'Önizleme: Mesa yerel tarama geçmişini temizlerdi.'))
             return
         cleared = clear_scan_history()
-        print_section("Scan History")
+        print_section(message('Scan History', 'Tarama geçmişi'))
         removed = cleared["removed_files"]
         if cleared["cleared"]:
             print_success(f"Local scan history cleared. Removed {removed} stored entries.")
@@ -427,11 +439,11 @@ def main(argv=None) -> None:
             report_data['domain_research'] = asyncio.run(research_domain(args.domain, enhanced=True, certificates=args.passive_subdomains))
         except ValueError as exc:
             parser.error(str(exc))
-        print_section('Domain research')
+        print_section(message('Domain research', 'Alan adı araştırması'))
         console.print(json.dumps(report_data['domain_research'], ensure_ascii=False, indent=2), markup=False)
 
     if args.health_check or args.health_check_live:
-        print_section("Platform Health")
+        print_section(message('Platform Health', 'Platform sağlığı'))
         report_data["platform_health"] = run_platform_health_check(live=args.health_check_live)
         print_platform_health_summary(report_data["platform_health"])
     if args.validate_sites:
@@ -442,9 +454,9 @@ def main(argv=None) -> None:
     run_username_scan = bool(args.username) and profile_allows_username(scan_profile)
 
     if args.email and not run_email_scan:
-        print_warning("Selected profile does not include email scans; skipping --email input.")
+        print_warning(message('Selected profile does not include email scans; skipping --email input.', 'Seçilen profil e-posta taramasını içermiyor. --email girdisi atlandı.'))
     if args.username and not run_username_scan:
-        print_warning("Selected profile does not include username scans; skipping --username input.")
+        print_warning(message('Selected profile does not include username scans; skipping --username input.', 'Seçilen profil kullanıcı adı taramasını içermiyor. --username girdisi atlandı.'))
 
     if (
         not run_email_scan
@@ -461,7 +473,7 @@ def main(argv=None) -> None:
             ]
         )
     ):
-        print_warning("Selected profile did not enable any requested OSINT scans.")
+        print_warning(message('Selected profile did not enable any requested OSINT scans.', 'Seçilen profil, istenen OSINT taramalarının hiçbirini etkinleştirmedi.'))
         sys.exit(2)
 
     if run_email_scan:
@@ -480,22 +492,22 @@ def main(argv=None) -> None:
         if target:
             report_data["osint_dork"] = handle_dork(target)
         else:
-            print_warning("Specify --email or --username to generate search dorks.")
+            print_warning(message('Specify --email or --username to generate search dorks.', 'Arama bağlantıları için --email veya --username belirtin.'))
 
     if any(key in report_data for key in ("osint_email", "osint_username")):
         report_data["risk"] = compute_risk(report_data)
-        print_section("Risk Score")
+        print_section(message('Risk Score', 'Risk puanı'))
         print_risk_summary(report_data["risk"])
         report_data["scan_history"] = save_and_diff_scan(report_data, enabled=not args.no_history)
-        print_section("Scan Diff")
+        print_section(message('Scan Diff', 'Tarama karşılaştırması'))
         print_scan_diff(report_data["scan_history"])
         report_data["correlation"] = build_identity_correlation(report_data)
         if report_data["correlation"].get("available"):
-            print_section("Identity Correlation")
+            print_section(message('Identity Correlation', 'Kimlik korelasyonu'))
             print_correlation_summary(report_data["correlation"])
         report_data["remediation"] = build_remediation_report(report_data)
         if report_data["remediation"].get("available"):
-            print_section("Remediation / Privacy Actions")
+            print_section(message('Remediation / Privacy Actions', 'İyileştirme ve gizlilik adımları'))
             print_remediation_summary(report_data["remediation"], show_details=args.show_actions)
 
     if args.report and any(

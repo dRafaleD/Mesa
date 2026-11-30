@@ -12,6 +12,7 @@ from rich.styled import Styled
 from rich.table import Table
 from rich.text import Text
 
+from utils.language import message
 from utils.branding import ACCENT, BORDER, BRIGHT, COMPACT_MASK, FOREGROUND, INK, MASK, MUTED
 
 
@@ -34,6 +35,16 @@ CHOICES = {
     '8': ('Platform sağlığı', '--health-check', None),
     '9': ('Grafik arayüz', '--gui', None),
 }
+
+
+MENU_LABELS = {'Kullanıcı adı': 'Username', 'E-posta': 'Email', 'Alan adı': 'Domain', 'Web geçmişi': 'Web history', 'Marka adayları': 'Brand candidates', 'Kurum bağlantıları': 'Organization links', 'Bahsedilme': 'Public mentions', 'Platform sağlığı': 'Platform health', 'Grafik arayüz': 'Desktop interface', 'E-posta adresi': 'Email address', 'Alan adı (example.com)': 'Domain (example.com)', 'Markanın alan adı': 'Brand domain', 'Kurumun alan adı': 'Organization domain', 'Marka veya kurum adı': 'Brand or organization'}
+
+
+def localized_choices():
+    return {
+        key: (message(MENU_LABELS[label], label), flag, message(MENU_LABELS[prompt], prompt) if prompt else None)
+        for key, (label, flag, prompt) in CHOICES.items()
+    }
 
 
 def interactive(console):
@@ -65,12 +76,12 @@ def compose_home(console, version, username_count, email_count):
     info.append(f"mesa@local  v{version}\n", style=f"bold {ACCENT}")
     info.append("─" * 27 + "\n", style=BORDER)
     details = (
-        ("Araç", "Digital Footprint & Privacy"),
-        ("Sistem", f"{platform.system()} / {platform.machine()}"),
+        (message('Tool', 'Araç'), message("Digital Footprint OSINT", "Dijital ayak izi OSINT")),
+        (message('System', 'Sistem'), f"{platform.system()} / {platform.machine()}"),
         ("Runtime", f"Python {platform.python_version()}"),
-        ("Katalog", f"{username_count} platforms / {email_count} services"),
-        ("Mod", "Açık kaynak OSINT"),
-        ("Rapor", "HTML / JSON"),
+        (message('Catalog', 'Katalog'), message("{users} platforms / {emails} services", "{users} platform / {emails} servis", users=username_count, emails=email_count)),
+        (message('Mode', 'Mod'), message('Open-source intelligence', 'Açık kaynak OSINT')),
+        (message('Report', 'Rapor'), "HTML / JSON"),
     )
     for label, value in details:
         info.append(f"{label:<8}", style=ACCENT)
@@ -87,26 +98,26 @@ def compose_home(console, version, username_count, email_count):
         hero.add_row(info)
     title = Text("MESA", style=f"bold {ACCENT}")
     header = Panel(hero, title=title, title_align="left",
-                   subtitle=Text("DİJİTAL AYAK İZİ & GİZLİLİK", style=MUTED),
+                   subtitle=Text(message('DIGITAL FOOTPRINT OSINT', 'DİJİTAL AYAK İZİ & GİZLİLİK'), style=MUTED),
                    border_style=BORDER, box=box.ROUNDED, padding=(0, 1), width=width)
     menu = Table.grid(expand=True, padding=(0, 2))
     menu.add_column(ratio=1)
     if not narrow:
         menu.add_column(ratio=1)
     entries = []
-    for key, (label, _, _) in CHOICES.items():
+    for key, (label, _, _) in localized_choices().items():
         color = ACCENT if int(key) <= 3 else MUTED
         text = Text(f'[{key}] ', style=f'bold {color}')
         text.append(label, style=FOREGROUND)
         entries.append(text)
-    entries.append(Text('[0] Çıkış    [?] Yardım', style=MUTED))
+    entries.append(Text(message('[0] Exit    [?] Help', '[0] Çıkış    [?] Yardım'), style=MUTED))
     if narrow:
         for entry in entries:
             menu.add_row(entry)
     else:
         for i in range(5):
             menu.add_row(entries[i], entries[i + 5])
-    actions = Panel(menu, title=Text('ANA MENÜ', style=f'bold {ACCENT}'), border_style=BORDER,
+    actions = Panel(menu, title=Text(message('MAIN MENU', 'ANA MENÜ'), style=f'bold {ACCENT}'), border_style=BORDER,
                     box=box.ROUNDED, padding=(0, 1), width=width)
     footer = Text('mesa --help  ·  mesa --gui  ·  --no-animation\n', style=MUTED)
     footer.append('mesa@osint ~ $', style=f'bold {ACCENT}')
@@ -180,7 +191,7 @@ def run_menu(console, execute, *, redraw, read=None):
             if choice in ('?', 'h', 'help', 'yardım'):
                 command = ['--help']
             elif choice in CHOICES:
-                _, flag, prompt = CHOICES[choice]
+                _, flag, prompt = localized_choices()[choice]
                 command = [flag, '--no-animation', '--no-banner']
                 if prompt:
                     value = read(prompt + ': ').strip()
@@ -194,7 +205,7 @@ def run_menu(console, execute, *, redraw, read=None):
                 execute(command)
             except SystemExit as exc:
                 if exc.code not in (None, 0):
-                    console.print('İşlem tamamlanamadı; yukarıdaki açıklamayı inceleyin.', style='#e7bd72')
+                    console.print(message('The action failed. Review the message above.', 'İşlem tamamlanamadı; yukarıdaki açıklamayı inceleyin.'), style='#e7bd72')
             read('\nAna menü için Enter…')
             redraw()
     except (EOFError, KeyboardInterrupt):

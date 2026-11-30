@@ -3,6 +3,7 @@ from __future__ import annotations
 from contextlib import suppress
 import queue
 import threading
+from contextvars import copy_context
 import tkinter as tk
 
 
@@ -89,5 +90,6 @@ class UiWorkerMixin:
             except Exception as exc:
                 self.print_to_terminal(f"  [-] ERROR: {exc}")
 
-        thread = threading.Thread(target=runner, daemon=True)
+        context = copy_context()
+        thread = threading.Thread(target=context.run, args=(runner,), daemon=True)
         thread.start()

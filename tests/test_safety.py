@@ -109,6 +109,15 @@ class OutputAndCommandTests(unittest.TestCase):
             main_module.main(["--clear-history", "--dry-run", "--no-banner"])
         clear.assert_not_called()
 
+    def test_explicit_turkish_language_reaches_gui(self):
+        from utils.language import language
+        seen = []
+        with patch("main.launch_gui", side_effect=lambda *_: seen.append(language())):
+            with self.assertRaises(SystemExit) as raised:
+                main_module.main(["--gui", "--lang", "tr"])
+        self.assertEqual(raised.exception.code, 0)
+        self.assertEqual(seen, ["tr"])
+
     def test_parser_accepts_show_manual_for_email_scans(self):
         args = build_parser().parse_args(["--email", "owner@example.test", "--show-manual"])
 

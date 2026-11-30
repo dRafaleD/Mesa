@@ -1,4 +1,6 @@
 
+from utils.language import message
+
 from utils.branding import ACCENT, CONTROL, FOREGROUND, MUTED, SURFACE
 """Local case workspace and inspectable relationship map."""
 import json
@@ -22,50 +24,50 @@ class ResearchTabMixin(FindingReviewMixin):
         self._scan_context = None
         self._retry_base = []
         self._scan_control = None
-        tab = self.tabview.tab('Araştırma')
+        tab = self.tabview.tab(message('Investigation', 'Araştırma'))
         top = ctk.CTkFrame(tab, fg_color='transparent')
         top.pack(fill='x', pady=(0, 8))
-        self.case_title = ctk.CTkEntry(top, placeholder_text='Araştırma adı', width=230)
+        self.case_title = ctk.CTkEntry(top, placeholder_text=message('Investigation name', 'Araştırma adı'), width=230)
         self.case_title.insert(0, self._case['title'])
         self.case_title.pack(side='left', padx=(0, 8))
         actions = (
-            ('Yeni', self._new_case, 62),
-            ('Aç', self._open_case, 62),
-            ('Kaydet', self._save_case, 74),
-            ('Farklı kaydet', self._save_case_as, 108),
-            ('Rapor', self._export_case, 74),
+            (message('New', 'Yeni'), self._new_case, 62),
+            (message('Open', 'Aç'), self._open_case, 62),
+            (message('Save', 'Kaydet'), self._save_case, 74),
+            (message('Save as', 'Farklı kaydet'), self._save_case_as, 108),
+            (message('Report', 'Rapor'), self._export_case, 74),
         )
         for label, command, width in actions:
             ctk.CTkButton(top, text=label, width=width, command=command, fg_color=CONTROL).pack(side='left', padx=3)
-        self.case_tags = ctk.CTkEntry(top, placeholder_text='Etiketler (virgülle)', width=200)
+        self.case_tags = ctk.CTkEntry(top, placeholder_text=message('Tags (comma-separated)', 'Etiketler (virgülle)'), width=200)
         self.case_tags.pack(side='right')
         self.case_notes = ctk.CTkTextbox(tab, height=55, wrap='word', fg_color=SURFACE)
         self.case_notes.pack(fill='x', pady=(0, 8))
         self.case_notes.insert('1.0', '')
         row = ctk.CTkFrame(tab, fg_color='transparent')
         row.pack(fill='x', pady=(0, 8))
-        self.case_scan_menu = ctk.CTkOptionMenu(row, values=['Henüz tarama yok'], width=370, command=lambda _: self._render_case_scan())
+        self.case_scan_menu = ctk.CTkOptionMenu(row, values=[message('No scans yet', 'Henüz tarama yok')], width=370, command=lambda _: self._render_case_scan())
         self.case_scan_menu.pack(side='left')
-        for label, command in [('Kalanı sürdür', lambda: self._retry_scan(False)), ('Başarısızları dene', lambda: self._retry_scan(True))]:
+        for label, command in [(message('Resume pending', 'Kalanı sürdür'), lambda: self._retry_scan(False)), (message('Retry failed checks', 'Başarısızları dene'), lambda: self._retry_scan(True))]:
             ctk.CTkButton(row, text=label, width=140, command=command, fg_color=CONTROL).pack(side='right', padx=4)
         self.research_tabs = ctk.CTkTabview(tab, fg_color=SURFACE)
         self.research_tabs.pack(fill='both', expand=True)
-        for name in ('Bulgu inceleme', 'İlişki haritası', 'Değişiklikler', 'Zaman çizelgesi', 'Tarama kontrolü'):
+        for name in (message('Finding review', 'Bulgu inceleme'), message('Relationship map', 'İlişki haritası'), message('Changes', 'Değişiklikler'), message('Timeline', 'Zaman çizelgesi'), message('Scan control', 'Tarama kontrolü')):
             self.research_tabs.add(name)
         self.setup_finding_reviews()
-        mapping = self.research_tabs.tab('İlişki haritası')
-        self.graph_focus = ctk.CTkOptionMenu(mapping, values=['Profil seçin'], width=380, command=lambda _: self._draw_graph())
+        mapping = self.research_tabs.tab(message('Relationship map', 'İlişki haritası'))
+        self.graph_focus = ctk.CTkOptionMenu(mapping, values=[message('Select a profile', 'Profil seçin')], width=380, command=lambda _: self._draw_graph())
         self.graph_focus.pack(anchor='w', pady=5)
-        self.graph_caption = ctk.CTkLabel(mapping, text='Düğümler ve çizgiler tıklanarak kanıtlar incelenebilir.', text_color=MUTED)
+        self.graph_caption = ctk.CTkLabel(mapping, text=message('Select a node or edge to review its evidence.', 'Düğümler ve çizgiler tıklanarak kanıtlar incelenebilir.'), text_color=MUTED)
         self.graph_caption.pack(anchor='w')
         self.graph_canvas = tk.Canvas(mapping, background=SURFACE, highlightthickness=0, height=180)
         self.graph_canvas.pack(fill='both', expand=True)
         self.graph_canvas.bind('<Configure>', lambda _: self._draw_graph())
-        self.diff_box = ctk.CTkTextbox(self.research_tabs.tab('Değişiklikler'), wrap='word', fg_color=SURFACE)
+        self.diff_box = ctk.CTkTextbox(self.research_tabs.tab(message('Changes', 'Değişiklikler')), wrap='word', fg_color=SURFACE)
         self.diff_box.pack(fill='both', expand=True)
-        self.control_box = ctk.CTkTextbox(self.research_tabs.tab('Tarama kontrolü'), wrap='word', fg_color=SURFACE)
+        self.control_box = ctk.CTkTextbox(self.research_tabs.tab(message('Scan control', 'Tarama kontrolü')), wrap='word', fg_color=SURFACE)
         self.control_box.pack(fill='both', expand=True)
-        self.timeline_box = ctk.CTkTextbox(self.research_tabs.tab('Zaman çizelgesi'), wrap='word', fg_color=SURFACE)
+        self.timeline_box = ctk.CTkTextbox(self.research_tabs.tab(message('Timeline', 'Zaman çizelgesi')), wrap='word', fg_color=SURFACE)
         self.timeline_box.pack(fill='both', expand=True)
         self._graph = {'nodes': [], 'edges': []}
         self._refresh_case_menu()
@@ -121,7 +123,7 @@ class ResearchTabMixin(FindingReviewMixin):
 
     def _refresh_case_menu(self):
         self._case_scan_labels = {f'{i + 1} · {s["target"]} · {s["checked_at"]}': s for i, s in enumerate(self._case['scans'])}
-        values = list(self._case_scan_labels) or ['Henüz tarama yok']
+        values = list(self._case_scan_labels) or [message('No scans yet', 'Henüz tarama yok')]
         self.case_scan_menu.configure(values=values)
         self.case_scan_menu.set(values[-1])
         self._render_case_scan()
@@ -130,16 +132,16 @@ class ResearchTabMixin(FindingReviewMixin):
         scan = self._selected_case_scan()
         self._graph = graph_for_scan(scan, self._case['decisions'])
         self._graph_labels = {f'{node["label"]} · {node["id"]}': node['id'] for node in self._graph['nodes']}
-        values = list(self._graph_labels) or ['Profil seçin']
+        values = list(self._graph_labels) or [message('Select a profile', 'Profil seçin')]
         self.graph_focus.configure(values=values)
         self.graph_focus.set(values[0])
         diff = scan.get('diff', {}) if scan else {}
-        names = {'new_profile': 'Yeni profil', 'new_record': 'Yeni kaynak kaydı', 'unavailable': 'Şu anda doğrulanamıyor', 'status': 'Durum değişti',
-                 'field': 'Alan değişti', 'field_unavailable': 'Alan artık çıkarılamıyor',
-                 'removed_link': 'Profildeki bağlantı kaldırıldı', 'added_link': 'Profile yeni bağlantı eklendi'}
-        lines = [diff.get('message', 'Henüz tarama yok.'), '']
+        names = {'new_profile': message('New profile', 'Yeni profil'), 'new_record': message('New source record', 'Yeni kaynak kaydı'), 'unavailable': message('Currently unverified', 'Şu anda doğrulanamıyor'), 'status': message('Status changed', 'Durum değişti'),
+                 'field': message('Field changed', 'Alan değişti'), 'field_unavailable': message('Field no longer available', 'Alan artık çıkarılamıyor'),
+                 'removed_link': message('Link removed from profile', 'Profildeki bağlantı kaldırıldı'), 'added_link': message('New link added to profile', 'Profile yeni bağlantı eklendi')}
+        lines = [diff.get('message', message('No scans yet.', 'Henüz tarama yok.')), '']
         if diff.get('coverage_changed'):
-            lines.append('Kapsam değişti; kapsam dışındaki hesaplar kaldırılmış sayılmaz.')
+            lines.append(message('Scope changed. Profiles outside the new scope remain unverified.', 'Kapsam değişti; kapsam dışındaki hesaplar kaldırılmış sayılmaz.'))
         for item in diff.get('changes', []):
             lines.append(f"{item['site']} · {names.get(item['type'], item['type'])} · {item.get('field', '')}\n  Önce: {item.get('before', '—')}\n  Sonra: {item.get('after', '—')}\n")
         self._set_box(self.diff_box, '\n'.join(lines))
@@ -177,20 +179,20 @@ class ResearchTabMixin(FindingReviewMixin):
             tag = f'node{i}'
             canvas.create_oval(x-9, y-9, x+9, y+9, fill=ACCENT if node['kind'] == 'profile' else '#aab3ff', outline='', tags=tag)
             canvas.create_text(x, y+18, text=node['label'][:27], fill=FOREGROUND, font=('Segoe UI', 10), tags=tag)
-            canvas.tag_bind(tag, '<Button-1>', lambda _, n=node: self._show_document('Düğüm kanıtı', json.dumps(n, ensure_ascii=False, indent=2)))
-        self.graph_caption.configure(text=f'{len(visible)} / {len(neighbors)} komşu gösteriliyor · Diğer düğümleri üstten seçin. Kesikli çizgi: aday ilişki. Sarı: çelişki.' + (' · İlk 200 profil işlendi.' if self._graph.get('truncated') else ''))
+            canvas.tag_bind(tag, '<Button-1>', lambda _, n=node: self._show_document(message('Node evidence', 'Düğüm kanıtı'), json.dumps(n, ensure_ascii=False, indent=2)))
+        self.graph_caption.configure(text=f'{len(visible)} / {len(neighbors)} komşu gösteriliyor · Diğer düğümleri üstten seçin. Kesikli çizgi: aday ilişki. Sarı: çelişki.' + (message(' · The first 200 profiles were processed.', ' · İlk 200 profil işlendi.') if self._graph.get('truncated') else ''))
 
     def _inspect_edge(self, edge):
         win = ctk.CTkToplevel(self)
-        win.title('İlişkinin kanıtları ve çelişkileri')
+        win.title(message('Relationship evidence and conflicts', 'İlişkinin kanıtları ve çelişkileri'))
         win.geometry('760x520')
         win.transient(self)
         box = ctk.CTkTextbox(win, wrap='word')
         box.pack(fill='both', expand=True, padx=12, pady=12)
-        self._set_box(box, 'Bu ilişki gerçek kişi sahipliğini kanıtlamaz. Kararınız yerel bir araştırma notudur.\n\n' + json.dumps(edge, ensure_ascii=False, indent=2))
+        self._set_box(box, message('This relationship does not establish ownership. Your decision is stored as a local investigation note.\n\n', 'Bu ilişki gerçek kişi sahipliğini kanıtlamaz. Kararınız yerel bir araştırma notudur.\n\n') + json.dumps(edge, ensure_ascii=False, indent=2))
         row = ctk.CTkFrame(win, fg_color='transparent')
         row.pack(pady=(0, 12))
-        for label, value in [('İlişkili', 'related'), ('İlgisiz', 'unrelated'), ('Belirsiz', 'uncertain')]:
+        for label, value in [(message('Related', 'İlişkili'), 'related'), (message('Unrelated', 'İlgisiz'), 'unrelated'), (message('Uncertain', 'Belirsiz'), 'uncertain')]:
             def decide(value=value):
                 self._case['decisions'][edge['id']] = value
                 self._render_case_scan()
@@ -221,7 +223,7 @@ class ResearchTabMixin(FindingReviewMixin):
     def _confirm_case_replacement(self):
         if not self._has_unsaved_case():
             return True
-        choice = messagebox.askyesnocancel('Araştırmayı kaydet', 'Açık araştırmadaki değişiklikleri kaydetmek ister misin?', parent=self)
+        choice = messagebox.askyesnocancel(message('Save investigation', 'Araştırmayı kaydet'), message('Save changes to the current investigation?', 'Açık araştırmadaki değişiklikleri kaydetmek ister misin?'), parent=self)
         return bool(self._save_case()) if choice is True else choice is False
 
     def _close_case_can_exit(self):
@@ -239,7 +241,7 @@ class ResearchTabMixin(FindingReviewMixin):
         active = self.__dict__.get('_scan_active', False)
         if not active:
             return self._confirm_case_replacement()
-        choice = messagebox.askyesnocancel('Tarama devam ediyor', 'Taramayı durdurup sonuçları ve notları kaydetmek ister misin? Hayır seçeneği kaydetmeden kapatır.', parent=self)
+        choice = messagebox.askyesnocancel(message('Scan in progress', 'Tarama devam ediyor'), message('Stop the scan and save its results and notes? Choose No to close without saving.', 'Taramayı durdurup sonuçları ve notları kaydetmek ister misin? Hayır seçeneği kaydetmeden kapatır.'), parent=self)
         if choice is True:
             self._stop_scan()
             self._close_save_pending = True
@@ -249,7 +251,7 @@ class ResearchTabMixin(FindingReviewMixin):
 
     def _case_idle(self):
         if self.__dict__.get('_scan_active'):
-            self.print_to_terminal('  [i] Önce taramayı durdurun veya tamamlanmasını bekleyin.')
+            self.print_to_terminal(message('  [i] Stop the scan first or wait for it to finish.', '  [i] Önce taramayı durdurun veya tamamlanmasını bekleyin.'))
             return False
         return True
 
@@ -273,7 +275,7 @@ class ResearchTabMixin(FindingReviewMixin):
         try:
             loaded = load_case(path)
         except (OSError, ValueError) as exc:
-            messagebox.showerror('Araştırma açılamadı', str(exc), parent=self)
+            messagebox.showerror(message('Could not open investigation', 'Araştırma açılamadı'), str(exc), parent=self)
             return
         self._case, self._case_path = loaded, path
         self._load_case_widgets()
@@ -291,7 +293,7 @@ class ResearchTabMixin(FindingReviewMixin):
             dialog = {'initialdir': str(current.parent), 'initialfile': current.name} if current else {}
             path = filedialog.asksaveasfilename(
                 parent=self, defaultextension='.mesa.json',
-                filetypes=[('Mesa araştırması', '*.mesa.json')], **dialog,
+                filetypes=[(message('Mesa investigation', 'Mesa araştırması'), '*.mesa.json')], **dialog,
             )
         if not path:
             return False
@@ -302,7 +304,7 @@ class ResearchTabMixin(FindingReviewMixin):
             self.print_to_terminal(f'  [+] Araştırma kaydedildi: {path}')
             return True
         except (OSError, ValueError) as exc:
-            messagebox.showerror('Kaydedilemedi', str(exc), parent=self)
+            messagebox.showerror(message('Could not save', 'Kaydedilemedi'), str(exc), parent=self)
             return False
 
     def _export_case(self):
@@ -313,7 +315,7 @@ class ResearchTabMixin(FindingReviewMixin):
             try:
                 export_case_html(path, self._case)
             except (OSError, ValueError) as exc:
-                messagebox.showerror('Rapor oluşturulamadı', str(exc), parent=self)
+                messagebox.showerror(message('Could not create report', 'Rapor oluşturulamadı'), str(exc), parent=self)
 
     def _toggle_scan_pause(self):
         control = self.__dict__.get('_scan_control')
@@ -321,10 +323,10 @@ class ResearchTabMixin(FindingReviewMixin):
             return
         if control.paused.is_set():
             control.paused.clear()
-            self.pause_scan_button.configure(text='Beklet')
+            self.pause_scan_button.configure(text=message('Pause', 'Beklet'))
         else:
             control.paused.set()
-            self.pause_scan_button.configure(text='Devam et')
+            self.pause_scan_button.configure(text=message('Resume', 'Devam et'))
 
     def _stop_scan(self):
         control = self.__dict__.get('_scan_control')
@@ -341,7 +343,7 @@ class ResearchTabMixin(FindingReviewMixin):
             counts = {state: sum(j['state'] == state for j in jobs) for state in ('waiting', 'running', 'done', 'stopped')}
             title = f"{snapshot['elapsed']} sn · Bekleyen {counts['waiting']} · Çalışan {counts['running']} · Tamamlanan {counts['done']} · Durdurulan {counts['stopped']}"
             if snapshot['paused']:
-                title += '\nBekletiliyor: çalışan kontroller tamamlanır, yeni kontrol başlamaz.'
+                title += message('\nPaused. Running checks can finish before the scan resumes.', '\nBekletiliyor: çalışan kontroller tamamlanır, yeni kontrol başlamaz.')
             lines = [title, '', *[f"{j['name']} · {j['state']} · {j['seconds']} sn" for j in jobs]]
             for row in self.__dict__.get('_raw_results', []):
                 if row.get('unknown_cause') or row.get('diagnostic_cause'):
@@ -356,14 +358,14 @@ class ResearchTabMixin(FindingReviewMixin):
             return
         scan = self._selected_case_scan()
         if not scan or scan['kind'] not in ('username', 'email'):
-            self.print_to_terminal('  [i] Sürdürmek için kullanıcı adı veya e-posta taraması seçin.')
+            self.print_to_terminal(message('  [i] Select a username or email scan to resume.', '  [i] Sürdürmek için kullanıcı adı veya e-posta taraması seçin.'))
             return
         initial_target = scan['target']
         selected = [r for r in scan['rows'] if (str(r.get('status', '')).lower() in ('unknown', 'error', 'not_configured')
                     if failures else r.get('unknown_cause') == 'cancelled')]
         names = {str(r.get('platform') or r.get('service')) for r in selected}
         if not names:
-            self.print_to_terminal('  [i] Seçilen taramada yeniden denenebilecek kontrol yok.')
+            self.print_to_terminal(message('  [i] There are no checks to retry in the selected scan.', '  [i] Seçilen taramada yeniden denenebilecek kontrol yok.'))
             return
         self._prepare_scan_context(scan['kind'], scan['target'], scan['profile'])
         self._begin_scan_results(len(scan['rows']), 'Yeniden deneme')

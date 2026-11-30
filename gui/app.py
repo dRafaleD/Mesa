@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+from utils.language import message
+
 import logging
 import queue
 import threading
@@ -54,7 +56,7 @@ class MesaApp(
         self.profile_var = tk.StringVar(value=DEFAULT_SCAN_PROFILE)
         self.health_live_var = tk.IntVar(value=0)
 
-        self.title("Mesa - Digital Footprint OSINT")
+        self.title(message('Mesa - Digital Footprint OSINT', 'Mesa - Dijital Ayak İzi OSINT'))
         scaling = self._get_window_scaling()
         width = min(1180, int(self.winfo_screenwidth() / scaling) - 60)
         height = min(860, int(self.winfo_screenheight() / scaling) - 100)
@@ -106,7 +108,7 @@ class MesaApp(
         )
         self.lbl_title.pack(anchor="w")
         ctk.CTkLabel(
-            identity, text="Dijital ayak izi ve gizlilik", height=18, text_color=MUTED,
+            identity, text=message('Digital footprint OSINT', 'Dijital ayak izi ve gizlilik'), height=18, text_color=MUTED,
         ).pack(anchor="w")
         ctk.CTkLabel(
             self.header_frame, text=f"v{__version__}", text_color=MUTED, font=self.font_terminal,
@@ -117,7 +119,7 @@ class MesaApp(
         status.grid(row=1, column=0, sticky="ew", padx=24, pady=(0, 4))
         status.grid_columnconfigure(0, weight=1)
         self.scan_status = ctk.CTkLabel(
-            status, text="Hazır · Bir arama başlatın", text_color=MUTED, anchor="w", height=28,
+            status, text=message('Ready · Start a search', 'Hazır · Bir arama başlatın'), text_color=MUTED, anchor="w", height=28,
         )
         self.scan_status.grid(row=0, column=0, sticky="ew", padx=(0, 12))
         self.scan_progress = ctk.CTkProgressBar(
@@ -126,12 +128,12 @@ class MesaApp(
         self.scan_progress.set(0)
         self.scan_progress.grid(row=0, column=1, padx=(0, 12))
         self.pause_scan_button = ctk.CTkButton(
-            status, text="Beklet", width=74, height=28, state="disabled",
+            status, text=message('Pause', 'Beklet'), width=74, height=28, state="disabled",
             command=self._toggle_scan_pause, fg_color=CONTROL,
         )
         self.pause_scan_button.grid(row=0, column=2, padx=(0, 6))
         self.stop_scan_button = ctk.CTkButton(
-            status, text="Durdur", width=74, height=28, state="disabled",
+            status, text=message('Stop', 'Durdur'), width=74, height=28, state="disabled",
             command=self._stop_scan, fg_color=CONTROL, border_width=1,
             border_color=BORDER, hover_color="#71394c",
         )
@@ -151,7 +153,7 @@ class MesaApp(
         )
         self.tabview.grid(row=2, column=0, sticky="nsew", padx=18, pady=(0, 8))
         self.tabview.add("OSINT")
-        self.tabview.add("Araştırma")
+        self.tabview.add(message('Investigation', 'Araştırma'))
         self.setup_osint_tab()
         self.setup_research_tab()
 
@@ -168,13 +170,13 @@ class MesaApp(
         self.log_frame.grid(row=3, column=0, sticky="ew", padx=24, pady=(0, 12))
         self.log_frame.grid_columnconfigure(1, weight=1)
         self.lbl_term = ctk.CTkLabel(
-            self.log_frame, text="İşlem günlüğü", text_color=MUTED, height=24,
+            self.log_frame, text=message('Activity log', 'İşlem günlüğü'), text_color=MUTED, height=24,
             font=ctk.CTkFont(size=12, weight="bold"),
         )
         self.lbl_term.grid(row=0, column=0, sticky="nw", padx=12, pady=8)
         self._log_expanded = False
         self.log_toggle = ctk.CTkButton(
-            self.log_frame, text="Genişlet", width=78, height=24, command=self._toggle_log,
+            self.log_frame, text=message('Expand', 'Genişlet'), width=78, height=24, command=self._toggle_log,
             fg_color=CONTROL, hover_color=HOVER,
         )
         self.log_toggle.grid(row=0, column=2, sticky="ne", padx=8, pady=7)
@@ -189,7 +191,7 @@ class MesaApp(
     def _toggle_log(self):
         self._log_expanded = not self._log_expanded
         self.terminal.configure(height=LOG_EXPANDED_HEIGHT if self._log_expanded else LOG_PREVIEW_HEIGHT)
-        self.log_toggle.configure(text="Küçült" if self._log_expanded else "Genişlet")
+        self.log_toggle.configure(text=message('Collapse', 'Küçült') if self._log_expanded else message('Expand', 'Genişlet'))
 
     def _initialize_runtime_status(self):
         self.print_to_terminal("root@mesa:~# System initialized.")

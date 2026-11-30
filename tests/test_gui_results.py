@@ -3,6 +3,7 @@ import unittest
 from unittest.mock import Mock, patch
 
 from gui import MesaApp
+from utils.language import using_language
 from gui.widgets.results import filter_rows, public_link, result_row
 
 
@@ -25,7 +26,10 @@ class ResultListTests(unittest.TestCase):
         rows = [result_row({'platform': 'GitHub', 'status': 'found'}), result_row({'platform': 'GitLab', 'status': 'unknown', 'unknown_cause': 'timeout'})]
         self.assertEqual(filter_rows(rows, 'Bulundu', 'GIT'), [rows[0]])
         self.assertEqual(filter_rows(rows, 'Bulundu', 'gitlab'), [])
-        self.assertEqual(filter_rows(rows, query='Yanıt süresi'), [rows[1]])
+        self.assertEqual(filter_rows(rows, query='Request timed out'), [rows[1]])
+        with using_language('tr'):
+            translated = result_row({'platform': 'GitLab', 'status': 'unknown', 'unknown_cause': 'timeout'})
+        self.assertEqual(filter_rows([translated], query='Yanıt süresi'), [translated])
 
     def test_final_results_keep_selection_by_finding_after_reordering(self):
         from test_gui_memory import GuiMemoryTests

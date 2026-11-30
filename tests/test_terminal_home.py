@@ -7,6 +7,7 @@ from unittest.mock import Mock, patch
 from rich.console import Console
 
 from utils.branding import MASK
+from utils.language import using_language
 from utils.terminal_home import CHOICES, animation_enabled, compose_home, play_boot, reveal_dots, run_menu, show_home
 
 
@@ -65,11 +66,17 @@ class TerminalHomeTests(unittest.TestCase):
     def test_layout_fits_width_and_includes_new_research_modules(self):
         for width in (42, 68, 90, 120):
             console = self.console(width)
-            console.print(compose_home(console, 'test', '303', '111'))
-            text = console.file.getvalue()
-            self.assertLessEqual(max(map(len, text.splitlines())), width)
-            for label in ('MESA', 'ANA MENÜ', 'Bahsedilme', 'Web geçmişi'):
-                self.assertIn(label, text)
+            for lang, labels in (
+                ('en', ('MAIN MENU', 'Public mentions', 'Web history')),
+                ('tr', ('ANA MENÜ', 'Bahsedilme', 'Web geçmişi')),
+            ):
+                with using_language(lang):
+                    console = self.console(width)
+                    console.print(compose_home(console, 'test', '303', '111'))
+                text = console.file.getvalue()
+                self.assertLessEqual(max(map(len, text.splitlines())), width)
+                for label in ('MESA', *labels):
+                    self.assertIn(label, text)
 
     def test_wide_home_renders_the_shared_portrait(self):
         console = self.console(96, 36)
