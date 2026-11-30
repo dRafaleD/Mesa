@@ -1,9 +1,16 @@
+import io
+import json
+import tempfile
 import unittest
+from contextlib import redirect_stdout
 from copy import deepcopy
+from pathlib import Path
+
+import main
 
 from utils.case_check import check_case
 from utils.finding_reviews import finding_id, set_review
-from utils.research import new_case, record_scan
+from utils.research import new_case, record_scan, save_case
 
 
 class CaseCheckTests(unittest.TestCase):
@@ -18,6 +25,9 @@ class CaseCheckTests(unittest.TestCase):
         self.assertEqual(result["reviews"]["stale"], 1)
         self.assertEqual(result["reviews"]["current"], 0)
         self.assertEqual(result["scans"]["stopped"], 1)
+        self.assertEqual(result["scan_issues"], [{
+            "scan": 2, "stopped": True, "invalid_timestamp": False, "stale_reviews": 1,
+        }])
         self.assertEqual(result["findings"]["distinct"], 1)
         self.assertEqual(case, original)
 
@@ -44,3 +54,22 @@ class CaseCheckTests(unittest.TestCase):
         result = check_case(case)
         self.assertEqual(result["reviews"]["current"], 1)
         self.assertEqual(result["reviews"]["superseded"], 1)
+
+    def test_cli_strict_and_regular_exit_codes_keep_identifiers_private(self):
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder, "case.mesa.json")
+            case = new_case("PRIVATE")
+            record_scan(case, "username", "PRIVATE", "standard", [], stopped=True)
+            save_case(path, case)
+            before = path.read_bytes()
+            for flags, expected in (([], 0), (["--strict"], 1)):
+                with redirect_stdout(io.StringIO()) as output, self.assertRaises(SystemExit) as exit_code:
+                    main.main(["case-check", str(path), "--json", *flags])
+                self.assertEqual(exit_code.exception.code, expected)
+                self.assertEqual(json.loads(output.getvalue())["status"], "attention")
+                self.assertNotIn("PRIVATE", output.getvalue())
+            self.assertEqual(path.read_bytes(), before)
+            path.write_text("not JSON", encoding="utf8")
+            with self.assertRaises(SystemExit) as exit_code:
+                main.main(["case-check", str(path)])
+            self.assertEqual(exit_code.exception.code, 2)

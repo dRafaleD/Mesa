@@ -61,6 +61,7 @@ def build_parser() -> argparse.ArgumentParser:
         epilog=(
             message("Examples:\n", "Örnekler:\n")
             +
+            "  %(prog)s case-check case.mesa.json --strict\n"
             "  %(prog)s share report.json --json\n"
             "  %(prog)s inventory inventory.json domain-report.json --json\n"
             "  %(prog)s --email user@example.com\n"
@@ -401,6 +402,37 @@ def _run_share(arguments) -> int:
     return 0
 
 
+def _run_case_check(arguments) -> int:
+    import json
+    from pathlib import Path
+
+    from utils.case_check import case_check_text, check_case
+    from utils.research import load_case
+
+    parser = argparse.ArgumentParser(
+        prog="mesa case-check",
+        description=message("Check a local case and its saved reviews.", "Yerel vakayı ve kayıtlı incelemelerini kontrol edin."),
+        allow_abbrev=False,
+    )
+    parser.add_argument("case", type=Path, help=message("Mesa case JSON", "Mesa vaka JSON dosyası"))
+    parser.add_argument("--json", action="store_true", help=message("Print JSON", "JSON yazdır"))
+    parser.add_argument("--strict", action="store_true",
+                        help=message("Return exit code 1 when attention is needed", "İnceleme gerekiyorsa çıkış kodu 1 döndür"))
+    args = parser.parse_args(arguments)
+    try:
+        if not args.case.is_file():
+            raise ValueError(message("Choose a readable Mesa case.", "Okunabilir bir Mesa vakası seçin."))
+        result = check_case(load_case(args.case))
+    except (OSError, ValueError, TypeError) as exc:
+        parser.error(str(exc))
+
+    if args.json:
+        print(json.dumps(result, indent=2))
+    else:
+        console.print(case_check_text(result), markup=False)
+    return int(args.strict and result["status"] == "attention")
+
+
 def main(argv=None) -> None:
     """Main entry point."""
     arguments = sys.argv[1:] if argv is None else list(argv)
@@ -412,6 +444,8 @@ def main(argv=None) -> None:
             sys.exit(_run_inventory(action_arguments[1:]))
         if action_arguments and action_arguments[0] == "share":
             sys.exit(_run_share(action_arguments[1:]))
+        if action_arguments and action_arguments[0] == "case-check":
+            sys.exit(_run_case_check(action_arguments[1:]))
         _run(arguments, action_arguments)
 
 

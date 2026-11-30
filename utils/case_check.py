@@ -24,13 +24,19 @@ def check_case(case: dict) -> dict:
     malformed_timestamps = 0
     stopped = 0
     row_count = 0
-    for scan in scans:
-        malformed_timestamps += int(not _valid_timestamp(scan["checked_at"]))
+    scan_issues = {}
+    for index, scan in enumerate(scans, start=1):
+        invalid_timestamp = not _valid_timestamp(scan["checked_at"])
+        malformed_timestamps += int(invalid_timestamp)
+        if invalid_timestamp or scan["stopped"]:
+            scan_issues[index] = {
+                "stopped": scan["stopped"], "invalid_timestamp": invalid_timestamp, "stale_reviews": 0,
+            }
         stopped += int(scan["stopped"])
         row_count += len(scan["rows"])
         for row in scan["rows"]:
             key = finding_id(scan, row)
-            latest[key] = row
+            latest[key] = (index, row)
             if reviews and scan["kind"] in INTELLIGENCE_KINDS:
                 legacy_key = finding_id(scan, row, legacy=True)
                 if legacy_key in reviews:
@@ -52,8 +58,12 @@ def check_case(case: dict) -> dict:
             if matched in reviews:
                 counts["superseded"] += 1
                 continue
-        stale = review["evidence_fingerprint"] != evidence_fingerprint(latest[matched])
+        index, row = latest[matched]
+        stale = review["evidence_fingerprint"] != evidence_fingerprint(row)
         counts["stale" if stale else "current"] += 1
+        if stale:
+            issue = scan_issues.setdefault(index, {"stopped": False, "invalid_timestamp": False, "stale_reviews": 0})
+            issue["stale_reviews"] += 1
 
     attention = any((stopped, malformed_timestamps, counts["stale"], counts["unmatched"], counts["ambiguous"]))
     return {
@@ -65,6 +75,7 @@ def check_case(case: dict) -> dict:
             "missing_or_invalid_timestamps": malformed_timestamps, "rows": row_count,
         },
         "findings": {"distinct": len(latest)},
+        "scan_issues": [{"scan": index, **scan_issues[index]} for index in sorted(scan_issues)],
         "reviews": {"total": len(reviews), **counts},
     }
 
@@ -89,4 +100,15 @@ def case_check_text(result: dict) -> str:
                 "Eşleşmeyen: {unmatched} | Belirsiz: {ambiguous} | Güncel kaydı bulunan eski kayıt: {superseded}",
                 **reviews),
     ]
+    for issue in result["scan_issues"]:
+        details = []
+        if issue["stopped"]:
+            details.append(message("stopped", "durduruldu"))
+        if issue["invalid_timestamp"]:
+            details.append(message("invalid timestamp", "geçersiz zaman"))
+        if issue["stale_reviews"]:
+            details.append(message("{count} changed reviews", "{count} kanıtı değişen inceleme",
+                                   count=issue["stale_reviews"]))
+        lines.append(message("Scan #{scan}: {details}", "Tarama #{scan}: {details}",
+                             scan=issue["scan"], details=", ".join(details)))
     return "\n".join(lines)
