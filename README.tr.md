@@ -166,6 +166,21 @@ karşılaştırma sonucudur ve dosyayı kimin oluşturduğunu doğrulamaz.
 Hesaplama veya eşleşmede çıkış kodu 0, uyuşmazlıkta 1, okunamayan dosya dahil
 geçersiz girdide 2'dir.
 
+## Vakadaki taramaları listeleme
+
+Açık vakanın tarama ve grup numaralarını **Araştırma → Zaman çizelgesi → Tarama dizini** altında görebilirsiniz.
+
+```bash
+mesa --lang tr case-scans vaka.mesa.json
+mesa --lang tr case-scans vaka.mesa.json --kind domain --group 1 --stopped --json
+```
+
+Filtre uygulandığında bile kayıt sırası ve 1'den başlayan tarama numaraları
+korunur. Aynı türdeki ve aynı kayıtlı hedefe ait taramalar bir gruptur. Gruplar
+ilk görünme sırasına göre numaralanır. case-compare için aynı gruptan iki tarama
+numarası seçin. Dizin tarama profilini, varsa UTC zamanını ve önceki taramalardan
+taşınan satırların sayısını gösterir. Hedef adları ve bulgu içerikleri dizine eklenmez.
+
 ## Varlık envanteri karşılaştırması
 
 Kendi envanterinizi Mesa'nın kayıtlı alan adı raporuyla karşılaştırın. Bu işlem

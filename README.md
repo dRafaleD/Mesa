@@ -537,6 +537,22 @@ who created the file.
 Exit codes are 0 for calculation or match, 1 for mismatch, and 2 for invalid
 input, including an unreadable file.
 
+## List scans in a saved case
+
+Open **Investigation → Timeline → Scan index** to see scan and group numbers in the active case.
+
+```bash
+mesa case-scans case.mesa.json
+mesa case-scans case.mesa.json --kind domain --group 1 --stopped --json
+```
+
+The index keeps the saved scan order and original one-based scan numbers,
+even when a filter is active. Each group identifies scans with the same type
+and exact saved target. Groups are numbered by first appearance. Use two scan
+numbers from the same group with case-compare. The output includes scan profiles,
+UTC timestamps when available, and counts of rows carried from earlier scans.
+The index omits target names and finding contents.
+
 ## Asset inventory reconciliation
 
 Compare an inventory from your own organization with an existing Mesa JSON domain
