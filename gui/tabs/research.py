@@ -8,7 +8,7 @@ import hashlib
 import math
 from pathlib import Path
 import tkinter as tk
-from tkinter import filedialog, messagebox
+from tkinter import filedialog, messagebox, simpledialog
 
 from gui.widgets.common import ctk
 from gui.widgets.reviews import FindingReviewMixin
@@ -16,6 +16,7 @@ from utils.asset_inventory import compare_inventory_files, inventory_text
 from utils.case_check import case_check_text, check_case
 from utils.case_compare import case_comparison_text, compare_case_scans
 from utils.case_find import case_search_text, find_in_cases
+from utils.case_integrity import case_fingerprint_text, fingerprint_case
 from utils.case_sources import case_sources, case_sources_text
 from utils.research import new_case, load_case, save_case, record_scan, graph_for_scan, result_key
 
@@ -94,10 +95,16 @@ class ResearchTabMixin(FindingReviewMixin):
         self.control_box = ctk.CTkTextbox(self.research_tabs.tab(message('Scan control', 'Tarama kontrolü')), wrap='word', fg_color=SURFACE)
         self.control_box.pack(fill='both', expand=True)
         timeline = self.research_tabs.tab(message('Timeline', 'Zaman çizelgesi'))
+        timeline_actions = ctk.CTkFrame(timeline, fg_color="transparent")
+        timeline_actions.pack(fill="x", pady=(0, 5))
         ctk.CTkButton(
-            timeline, text=message("Selected scan sources", "Seçili taramanın kaynakları"),
+            timeline_actions, text=message("Selected scan sources", "Seçili taramanın kaynakları"),
             command=self._show_scan_sources, width=195, fg_color=CONTROL,
-        ).pack(anchor="w", pady=(0, 5))
+        ).pack(side="left", padx=(0, 6))
+        ctk.CTkButton(
+            timeline_actions, text=message("File integrity", "Dosya bütünlüğü"),
+            command=self._show_case_fingerprint, width=145, fg_color=CONTROL,
+        ).pack(side="left")
         self.timeline_box = ctk.CTkTextbox(timeline, wrap='word', fg_color=SURFACE)
         self.timeline_box.pack(fill='both', expand=True)
         self._graph = {'nodes': [], 'edges': []}
@@ -188,6 +195,31 @@ class ResearchTabMixin(FindingReviewMixin):
             messagebox.showerror(title, str(exc), parent=self)
             return
         self._show_document(title, case_sources_text(result))
+
+    def _show_case_fingerprint(self):
+        title = message("File integrity", "Dosya bütünlüğü")
+        current = Path(self._case_path) if self._case_path else None
+        dialog = {"initialdir": str(current.parent), "initialfile": current.name} if current else {}
+        selected = filedialog.askopenfilename(
+            parent=self, title=title, **dialog,
+            filetypes=[("Mesa / Trackher", ("*.mesa.json", "*.trackher.json")), ("JSON", "*.json")],
+        )
+        if not selected:
+            return
+        expected = simpledialog.askstring(
+            title,
+            message("Expected SHA-256. Leave blank to calculate it.",
+                    "Beklenen SHA-256 özeti. Hesaplamak için boş bırakın."),
+            parent=self,
+        )
+        if expected is None:
+            return
+        try:
+            result = fingerprint_case(Path(selected), expected.strip() or None)
+        except (OSError, ValueError) as exc:
+            messagebox.showerror(title, str(exc), parent=self)
+            return
+        self._show_document(title, case_fingerprint_text(result))
 
     def _set_box(self, box, text):
         box.configure(state='normal')
