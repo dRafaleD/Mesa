@@ -110,4 +110,5 @@ class ShareSummaryTests(unittest.TestCase):
             self.assertIn("Sharing summary", html)
             self.assertNotIn("PRIVATE", html)
             self.assertNotIn("Period:", html)
+            self.assertNotIn("Generated:</strong>", html)
             self.assertEqual(window._case["title"], "PRIVATE TITLE")

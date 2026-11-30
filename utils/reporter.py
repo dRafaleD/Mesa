@@ -506,6 +506,10 @@ def export_to_html(data: dict, filepath: str) -> bool:
     """Save results as an HTML report."""
     try:
         prepared = _prepare_report_data(data)
+        generated = ""
+        if "share_summary" not in prepared:
+            stamp = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+            generated = f'<p class="meta"><strong>Generated:</strong> {stamp}</p>'
         html_content = f"""
         <!DOCTYPE html>
         <html lang="tr">
@@ -597,7 +601,7 @@ def export_to_html(data: dict, filepath: str) -> bool:
         <body>
             <div class="container">
                 <h1>Mesa Raporu</h1>
-                <p class="meta"><strong>Generated:</strong> {datetime.now().strftime("%Y-%m-%d %H:%M:%S")}</p>
+                {generated}
                 <p class="meta"><strong>Scan Profile:</strong> {_html(prepared.get('scan_profile', 'standard'))}</p>
         """
 
