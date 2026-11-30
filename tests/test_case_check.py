@@ -34,6 +34,20 @@ class CaseCheckTests(unittest.TestCase):
         self.assertEqual(result["findings"]["distinct"], 1)
         self.assertEqual(case, original)
 
+    def test_carried_row_does_not_move_changed_evidence_to_new_scan(self):
+        case = new_case()
+        row = {"platform": "Example", "status": "found"}
+        first = record_scan(case, "username", "demo", "standard", [row])
+        set_review(case, first, row, state="reviewed")
+        changed = {**row, "status": "unknown"}
+        record_scan(case, "username", "demo", "standard", [changed])
+        record_scan(case, "username", "demo", "standard", [
+            {**changed, "retained_from_previous_scan": True},
+        ])
+        result = check_case(case)
+        self.assertEqual(result["reviews"]["stale"], 1)
+        self.assertEqual([issue["scan"] for issue in result["scan_issues"]], [2])
+
     def test_unmatched_review_and_invalid_scan_timestamp_are_counted(self):
         case = new_case()
         scan = record_scan(case, "email", "private@example.org", "standard", [{"service": "Example", "status": "FOUND"}])

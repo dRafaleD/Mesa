@@ -20,6 +20,7 @@ def check_case(case: dict) -> dict:
     scans = case["scans"]
     reviews = case.get("reviews", {})
     latest = {}
+    carried = {}
     legacy_keys: dict[str, set[str]] = {}
     malformed_timestamps = 0
     stopped = 0
@@ -36,12 +37,18 @@ def check_case(case: dict) -> dict:
         row_count += len(scan["rows"])
         for row in scan["rows"]:
             key = finding_id(scan, row)
-            latest[key] = (index, row)
+            if row.get("retained_from_previous_scan"):
+                carried[key] = (index, row)
+            else:
+                latest[key] = (index, row)
             if reviews and scan["kind"] in INTELLIGENCE_KINDS:
                 legacy_key = finding_id(scan, row, legacy=True)
                 if legacy_key in reviews:
                     legacy_keys.setdefault(legacy_key, set()).add(key)
 
+    # A resumed scan can carry rows without observing them again. Keep their
+    # evidence usable for older files even when the original scan is absent.
+    latest = {**carried, **latest}
     counts = {"current": 0, "stale": 0, "unmatched": 0, "ambiguous": 0, "superseded": 0}
     for key, review in reviews.items():
         if key in latest:
