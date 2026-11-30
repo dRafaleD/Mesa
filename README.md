@@ -517,6 +517,26 @@ non-web evidence. Hostnames are shown without URL paths, queries or fragments.
 Up to 100 source hosts and 100 rows without a URL are listed, with totals for
 omitted entries. The command reads the saved case offline.
 
+## Check saved-file integrity
+
+In the desktop app, open **Investigation → Timeline → File integrity**, choose the file,
+and optionally enter its expected SHA-256.
+
+```bash
+mesa case-fingerprint case.mesa.json --json
+mesa case-fingerprint case.mesa.json --expect YOUR_SAVED_SHA256
+```
+
+Replace YOUR_SAVED_SHA256 with the previously recorded 64-character hash.
+The comparison covers the exact saved bytes, including whitespace and line
+endings. The file stays unchanged. The command can hash a file up to 20 MB
+even if its JSON is damaged. Use case-check to validate the case structure.
+A hash match compares against the reference you provide. It does not verify
+who created the file.
+
+Exit codes are 0 for calculation or match, 1 for mismatch, and 2 for invalid
+input, including an unreadable file.
+
 ## Asset inventory reconciliation
 
 Compare an inventory from your own organization with an existing Mesa JSON domain

@@ -147,6 +147,25 @@ dışında kanıt bulunabilir. Alan adları yol, sorgu ve parça olmadan göster
 En fazla 100 kaynak alanı ve bağlantısız 100 satır listelenir. Gösterilmeyen
 kayıtlar ayrıca sayılır. Komut kayıtlı vakayı çevrimdışı okur.
 
+## Vaka dosyasının bütünlüğünü kontrol etme
+
+**Araştırma → Zaman çizelgesi → Dosya bütünlüğü** altında dosyayı seçin.
+Hesaplamak için alanı boş bırakın veya karşılaştırmak için beklenen SHA-256 özetini girin.
+
+```bash
+mesa --lang tr case-fingerprint vaka.mesa.json --json
+mesa --lang tr case-fingerprint vaka.mesa.json --expect KAYITLI_SHA256
+```
+
+KAYITLI_SHA256 yerine önceden kaydettiğiniz 64 karakterlik özeti yazın.
+Karşılaştırma boşluklar ve satır sonları dahil diskteki baytlar üzerinden yapılır.
+Dosya değişmez. JSON bozulmuş olsa bile 20 MB'a kadar özet hesaplanabilir.
+Vaka yapısını doğrulamak için case-check kullanın. Eşleşme verdiğiniz referansla
+karşılaştırma sonucudur ve dosyayı kimin oluşturduğunu doğrulamaz.
+
+Hesaplama veya eşleşmede çıkış kodu 0, uyuşmazlıkta 1, okunamayan dosya dahil
+geçersiz girdide 2'dir.
+
 ## Varlık envanteri karşılaştırması
 
 Kendi envanterinizi Mesa'nın kayıtlı alan adı raporuyla karşılaştırın. Bu işlem
