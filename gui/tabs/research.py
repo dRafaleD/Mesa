@@ -17,6 +17,7 @@ from utils.case_check import case_check_text, check_case
 from utils.case_compare import case_comparison_text, compare_case_scans
 from utils.case_find import case_search_text, find_in_cases
 from utils.case_integrity import case_fingerprint_text, fingerprint_case
+from utils.case_scan_index import case_scan_index, case_scan_index_text
 from utils.case_sources import case_sources, case_sources_text
 from utils.research import new_case, load_case, save_case, record_scan, graph_for_scan, result_key
 
@@ -105,6 +106,10 @@ class ResearchTabMixin(FindingReviewMixin):
             timeline_actions, text=message("File integrity", "Dosya bütünlüğü"),
             command=self._show_case_fingerprint, width=145, fg_color=CONTROL,
         ).pack(side="left")
+        ctk.CTkButton(
+            timeline_actions, text=message("Scan index", "Tarama dizini"),
+            command=self._show_case_scan_index, width=125, fg_color=CONTROL,
+        ).pack(side="left", padx=(6, 0))
         self.timeline_box = ctk.CTkTextbox(timeline, wrap='word', fg_color=SURFACE)
         self.timeline_box.pack(fill='both', expand=True)
         self._graph = {'nodes': [], 'edges': []}
@@ -181,6 +186,15 @@ class ResearchTabMixin(FindingReviewMixin):
             messagebox.showerror(title, str(exc), parent=self)
             return
         self._show_document(title, case_check_text(result))
+
+    def _show_case_scan_index(self):
+        title = message("Scan index", "Tarama dizini")
+        try:
+            result = case_scan_index(self._case)
+        except (TypeError, ValueError) as exc:
+            messagebox.showerror(title, str(exc), parent=self)
+            return
+        self._show_document(title, case_scan_index_text(result))
 
     def _show_scan_sources(self):
         title = message("Scan sources", "Tarama kaynakları")

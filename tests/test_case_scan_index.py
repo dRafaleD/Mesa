@@ -5,8 +5,11 @@ import unittest
 from contextlib import redirect_stderr, redirect_stdout
 from copy import deepcopy
 from pathlib import Path
+from unittest.mock import Mock
 
 import main
+from gui.tabs.research import ResearchTabMixin
+from utils.language import using_language
 from utils.case_scan_index import case_scan_index
 from utils.research import new_case, record_scan, save_case
 
@@ -49,3 +52,13 @@ class CaseScanIndexTests(unittest.TestCase):
             with redirect_stderr(io.StringIO()), self.assertRaises(SystemExit) as code:
                 main.main(["case-scans", str(path), "--group", "3"])
             self.assertEqual(code.exception.code, 2)
+
+    def test_desktop_index_uses_current_case_and_localized_scan_status(self):
+        window = Mock(_case=self.case)
+        with using_language("tr"):
+            ResearchTabMixin._show_case_scan_index(window)
+        title, report = window._show_document.call_args.args
+        self.assertEqual(title, "Tarama dizini")
+        self.assertIn("#3 · Grup 1 · domain/quick", report)
+        self.assertIn("durduruldu", report)
+        self.assertNotIn("private.example", report)
