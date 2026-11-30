@@ -2,6 +2,8 @@
 
 # Mesa
 
+**English** · [Türkçe](README.tr.md)
+
 Mesa is an open-source OSINT application for reviewing publicly visible digital
 footprints. The CLI and desktop workspaces present source evidence, scan history,
 and actionable privacy settings for accounts you are authorized to review.
@@ -23,7 +25,7 @@ and actionable privacy settings for accounts you are authorized to review.
 
 ### Upgrade from earlier Mesa versions
 
-Device cleanup moved out of Mesa. The new companion project is called **Sade**.
+Device cleanup moved out of Mesa. The companion project is [Sade](https://github.com/dRafaleD/Sade).
 Existing Mesa cases, evidence, and scan history remain available under the same
 installation and command. Retire any legacy scheduled cleanup or context-menu
 entries you enabled before upgrading, since those entries may still invoke the
@@ -49,12 +51,12 @@ ASCII wordmark, runtime information and a numbered menu. Use
 The desktop interface groups search controls, live progress, status counters,
 and filterable results. Press `Ctrl+L` to focus the target field or
 `Ctrl+F` to search within results. Select a row to inspect its evidence.
-Public-source research is available beside **Kaynakları araştır**. Use
-**Genişlet** to see more of the activity log.
+Public-source research is available beside **Research sources**. Use
+**Expand** to see more of the activity log.
 
 ### Investigation workspace
 
-The **Araştırma** tab keeps local cases, finding reviews, notes, relationship
+The **Investigation** tab keeps local cases, finding reviews, notes, relationship
 maps, comparisons, timelines, and scan controls together.
 
 ## Safety Model
@@ -75,7 +77,7 @@ compressed responses are treated as unknown instead of decoded without a bound.
 ### Terminal home
 
 Run `mesa` or `mesa --menu` in an interactive terminal to open the
-numbered Turkish menu. Its built-in neofetch-style layout places the Braille portrait
+numbered menu. Its built-in neofetch-style layout places the Braille portrait
 beside system/runtime/catalog information, with a short scan/decode entrance.
 It does not require the external neofetch command. Select 1–9, enter the target,
 and return to the menu after the operation; use `?` for help and `0` to exit.
@@ -85,6 +87,10 @@ Use `--no-animation` or `MESA_NO_ANIMATION=1` for a static entrance;
 `--no-color` / `NO_COLOR` suppress colors and the entrance animation.
 Redirected output, noninteractive stdin and dumb terminals never animate or
 wait for menu input. `--version`, `--help` and GUI startup do not play the boot.
+
+**Language.** Mesa opens in English. Run `mesa --lang tr` for the Turkish terminal menu or
+`mesa --gui --lang tr` for the Turkish desktop interface. Set `MESA_LANG=tr` in your
+environment to use Turkish by default. Report schemas and raw source content are language-independent.
 
 Details: [TERMINAL_HOME_2026-10-17.md](TERMINAL_HOME_2026-10-17.md).
 
@@ -211,15 +217,15 @@ add explainable signals; shared usernames alone do not establish identity.
 
 ## Research workspace and scan controls
 
-The **Araştırma** tab keeps multiple scans in a portable `.mesa.json` case
+The **Investigation** tab keeps multiple scans in a portable `.mesa.json` case
 file, with notes, tags, analyst relationship decisions and an HTML export.
 Choose **Kaydet** to store the file locally and **Aç** to reopen it later.
 Case files contain the collected public evidence and your notes; they are not
 uploaded. Scans are added to the open case in memory regardless of the separate
 local-history checkbox. Save the case before closing the application.
 
-Use **Beklet** to stop scheduling new checks while current checks finish,
-**Devam et** to release waiting checks, and **Durdur** to cancel pending work.
+Use **Pause** to stop scheduling new checks while current checks finish,
+**Resume** to release waiting checks, and **Stop** to cancel pending work.
 The **Tarama kontrolü** view shows elapsed time, pending/running jobs and failure
 reasons. Interrupted checks remain inconclusive. After stopping, save the case;
 **Kalanı sürdür** can resume its interrupted username/email checks after reopening.
@@ -508,7 +514,7 @@ The project includes automated tests for:
 
 ## Public-source research workspace
 
-The OSINT tab now includes a research selector beside **Kaynakları araştır**.
+The OSINT tab now includes a research selector beside **Research sources**.
 Enter a domain such as `python.org` for website history, brand candidates, or
 organizational footprint; enter a brand/organization name for public mentions.
 Results use the existing source cards, finding notes, case files, relationship

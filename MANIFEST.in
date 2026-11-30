@@ -1,4 +1,5 @@
 include README.md
+include README.tr.md
 include LICENSE
 include CHANGELOG.md
 include OSINT_MODULES_2026-10-17.md
