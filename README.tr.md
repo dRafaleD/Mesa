@@ -59,6 +59,37 @@ Yerel geçmişi oturum boyunca kapatmak için `--no-history` kullanın.
 işlemini önizler. Cihazdaki tarayıcı önbelleği ve geçici dosyalar için ayrı
 [Sade](https://github.com/dRafaleD/Sade) uygulaması bulunur.
 
+## Varlık envanteri karşılaştırması
+
+Kendi envanterinizi Mesa'nın kayıtlı alan adı raporuyla karşılaştırın. Bu işlem
+yerel dosyaları okur ve ağ isteği yapmaz.
+
+```json
+{
+  "domain": "example.org",
+  "assets": ["example.org", "app.example.org"]
+}
+```
+
+Alternatif olarak `domain,hostname` sütunları olan bir UTF-8 CSV kullanın.
+Tüm satırlar aynı alan adını, ana makine adları da bu alanın içini işaret
+etmelidir.
+
+```bash
+mesa --lang tr inventory inventory.json mesa_report_json.json
+mesa --lang tr inventory inventory.csv mesa_report_json.json --json
+mesa --lang tr inventory inventory.json mesa_report_json.json --html envanter.html
+```
+
+İkinci dosya, Mesa'nın alan adı araştırmasından dışa aktarılan JSON raporudur.
+Sonuç, hem envanterde hem kayıtta görülenleri, envanterde olup raporda
+gözlenmeyenleri ve yalnızca kayıtta görülenleri ayırır. A/AAAA ve sertifika
+verisinin kapsamı ayrıca gösterilir. Sertifika kayıtları geçmişe ait
+olabilir. Bir kaydın gözlenmemesi, varlığın kaldırıldığını kanıtlamaz.
+
+Masaüstünde **Araştırma → Envanteri karşılaştır** düğmesiyle aynı işlemi
+yapabilirsiniz.
+
 ## Geliştirme
 
 ```bash

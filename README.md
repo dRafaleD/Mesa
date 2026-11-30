@@ -431,6 +431,39 @@ python main.py --username example_user
 [?] 3 platform checks could not be verified
 ```
 
+## Asset inventory reconciliation
+
+Compare an inventory from your own organization with an existing Mesa JSON domain
+report. The comparison reads local files and performs no network requests.
+
+Save a JSON inventory with a root domain and the hostnames you maintain:
+
+```json
+{
+  "domain": "example.org",
+  "assets": ["example.org", "app.example.org"]
+}
+```
+
+A UTF-8 CSV with `domain,hostname` columns is also accepted. Every row must use
+the same domain and each hostname must belong to that domain.
+
+```bash
+mesa inventory inventory.json mesa_report_json.json
+mesa inventory inventory.csv mesa_report_json.json --json
+mesa inventory inventory.json mesa_report_json.json --html inventory-review.html
+```
+
+The second input comes from the JSON export of Mesa's domain research.
+The comparison separates inventory entries with evidence, inventory entries
+without a matching observation, and names visible only in the saved records.
+The report shows whether A/AAAA or certificate-log data was missing, uncertain
+or truncated. Certificate-log entries can be historical, and a missing
+observation does not establish that a host was removed.
+
+In the desktop app, open **Investigation → Compare inventory** to select
+the two input files and review the comparison.
+
 ## Reports
 
 Mesa can generate reports in HTML or JSON:
