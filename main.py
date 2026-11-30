@@ -64,6 +64,7 @@ def build_parser() -> argparse.ArgumentParser:
             "  %(prog)s case-check case.mesa.json --strict\n"
             "  %(prog)s case-compare case.mesa.json 1 3 --json\n"
             "  %(prog)s case-find example first.mesa.json second.mesa.json\n"
+            "  %(prog)s case-sources case.mesa.json --json\n"
             "  %(prog)s share report.json --json\n"
             "  %(prog)s inventory inventory.json domain-report.json --json\n"
             "  %(prog)s --email user@example.com\n"
@@ -491,6 +492,35 @@ def _run_case_find(arguments) -> int:
     return 2 if any(not entry["readable"] for entry in result["files"]) else 0
 
 
+def _run_case_sources(arguments) -> int:
+    import json
+    from pathlib import Path
+
+    from utils.case_sources import case_sources, case_sources_text
+    from utils.research import load_case
+
+    parser = argparse.ArgumentParser(
+        prog="mesa case-sources",
+        description=message("Review source addresses in a saved case.", "Kayıtlı vakadaki kaynak bağlantılarını inceleyin."),
+        allow_abbrev=False,
+    )
+    parser.add_argument("case", type=Path, help=message("Mesa case JSON", "Mesa vaka JSON dosyası"))
+    parser.add_argument("--scan", type=int, help=message("Limit to one scan number", "Bir tarama numarasıyla sınırla"))
+    parser.add_argument("--json", action="store_true", help=message("Print JSON", "JSON yazdır"))
+    args = parser.parse_args(arguments)
+    try:
+        if not args.case.is_file():
+            raise ValueError(message("Choose a readable Mesa case.", "Okunabilir bir Mesa vakası seçin."))
+        result = case_sources(load_case(args.case), args.scan)
+    except (OSError, TypeError, ValueError) as exc:
+        parser.error(str(exc))
+    if args.json:
+        print(json.dumps(result, indent=2))
+    else:
+        console.print(case_sources_text(result), markup=False)
+    return 0
+
+
 def main(argv=None) -> None:
     """Main entry point."""
     arguments = sys.argv[1:] if argv is None else list(argv)
@@ -508,6 +538,8 @@ def main(argv=None) -> None:
             sys.exit(_run_case_compare(action_arguments[1:]))
         if action_arguments and action_arguments[0] == "case-find":
             sys.exit(_run_case_find(action_arguments[1:]))
+        if action_arguments and action_arguments[0] == "case-sources":
+            sys.exit(_run_case_sources(action_arguments[1:]))
         _run(arguments, action_arguments)
 
 
