@@ -99,6 +99,22 @@ Komut varsayılan olarak geçerli bir vakayı kontrol ettikten sonra 0 ile çık
 `--strict` seçeneğiyle inceleme gerektiğinde 1 döner. Okunamayan veya yapısı
 geçersiz vakalar için çıkış kodu 2'dir.
 
+## Kayıtlı taramaları karşılaştırma
+
+**Araştırma → Değişiklikler** altında sonraki taramayı ve önceki referans
+taramayı seçip **Taramaları karşılaştır** düğmesine tıklayın. Terminal de
+aynı tarama numaralarını kullanır. Numaralar 1'den başlar.
+
+```bash
+mesa --lang tr case-compare vaka.mesa.json 1 3 --json
+```
+
+Tarama türleri ve hedefleri aynı olmalıdır. Karşılaştırma her iki taramanın
+kendi gözlemlerini kullanır ve kapsam farkını veya eksikliğini gösterir.
+Kapsam dışı bir bulgu için yeni gözlem yoktur. Yeni bulgu, seçilen
+karşılaştırmada ortaya çıkmıştır ve ilk ne zaman var olduğunu göstermez.
+Karşılaştırma çevrimdışı çalışır ve vaka dosyasını değiştirmez.
+
 ## Varlık envanteri karşılaştırması
 
 Kendi envanterinizi Mesa'nın kayıtlı alan adı raporuyla karşılaştırın. Bu işlem
@@ -129,6 +145,13 @@ olabilir. Bir kaydın gözlenmemesi, varlığın kaldırıldığını kanıtlama
 
 Masaüstünde **Araştırma → Envanteri karşılaştır** düğmesiyle aynı işlemi
 yapabilirsiniz.
+
+## Araştırma iş akışı hedefleri
+
+- **Kaynak takibi:** her önemli bulgunun kaynağını, gözlem zamanını ve kaynağın neyi doğrulayabildiğini göster.
+- **Tekrarlanabilir analiz:** kapsam farklarını göstererek kayıtları karşılaştır. Kaydedilen kanıtların ve inceleme kararlarının tutarlı biçimde açıldığını doğrula.
+- **Vaka yönetimi:** kaydedilmiş vakalar arasında yerel bulgu araması sağla. Yeni gözlemleri önceki taramalardan taşınan kanıtlardan ayıran bir inceleme kuyruğu sun.
+- **Raporlama:** kurum içi inceleme için kanıtlı rapor, paylaşım için veri içeriği azaltılmış özet üret. Temel CLI ve masaüstü akışlarını desteklenen platformlarda doğrula.
 
 ## Geliştirme
 

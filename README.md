@@ -470,6 +470,21 @@ The command exits with 0 after checking a valid case by default. With
 `--strict`, it exits with 1 when the case needs attention. An unreadable
 or structurally invalid case returns 2.
 
+## Compare saved scans
+
+Select a later scan in **Investigation → Changes**, choose an earlier baseline,
+and click **Compare scans**. The CLI accepts the same one-based scan numbers.
+
+```bash
+mesa case-compare case.mesa.json 1 3 --json
+```
+
+Both scans must have the same type and target. Comparisons use fresh rows
+from each selected scan and explicitly flag incomplete or changed coverage.
+An uncovered result has no new observation. A new result means it appeared
+in the selected comparison and does not establish when it first existed.
+Comparison runs offline and leaves the original case unchanged.
+
 ## Asset inventory reconciliation
 
 Compare an inventory from your own organization with an existing Mesa JSON domain
@@ -624,6 +639,13 @@ Additional 30-site investigation: [REMAINING_SITES_2026-10-17.md](REMAINING_SITE
 Next 30-site investigation and public channel verification: [REMAINING_SITES_2026-10-19.md](REMAINING_SITES_2026-10-19.md).
 
 Reflected usernames and generic page markers no longer confirm accounts; see [FALSE_POSITIVE_GUARD_2026-10-19.md](FALSE_POSITIVE_GUARD_2026-10-19.md) for live checks and coverage limits.
+
+## Research workflow milestones
+
+- **Source tracking:** show where each material finding came from, when it was observed, and what each source can establish.
+- **Repeatable analysis:** compare snapshots with explicit coverage, and verify that saved evidence and review decisions can be reopened consistently.
+- **Case management:** make it possible to locate findings across saved cases locally and maintain a review queue that distinguishes fresh observations from carried evidence.
+- **Reporting:** export both evidence-rich reports for internal review and data-minimized summaries for sharing. Verify the main workflows in CLI and desktop tests on supported platforms.
 
 ## Limitations
 
