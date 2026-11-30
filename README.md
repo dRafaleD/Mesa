@@ -485,6 +485,23 @@ An uncovered result has no new observation. A new result means it appeared
 in the selected comparison and does not establish when it first existed.
 Comparison runs offline and leaves the original case unchanged.
 
+## Search saved cases
+
+Open **Investigation → Case search**, enter a phrase and select the files to
+search. You can also pass the same files on the command line.
+
+```bash
+mesa case-find "example.org" first.mesa.json second.mesa.json --json
+```
+
+Search reads up to 20 selected case files offline. It matches phrases within
+saved finding fields such as the platform, status, description, profile metadata
+and source URLs. Matching ignores case and accents. Results show filenames,
+counts and one-based scan and row numbers. Carried observations are marked.
+The first 200 locations are shown, with an exact count of any remaining matches.
+The CLI outputs results from readable cases and exits with 2 if any selected
+file cannot be read as a Mesa case.
+
 ## Asset inventory reconciliation
 
 Compare an inventory from your own organization with an existing Mesa JSON domain

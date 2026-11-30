@@ -115,6 +115,23 @@ Kapsam dışı bir bulgu için yeni gözlem yoktur. Yeni bulgu, seçilen
 karşılaştırmada ortaya çıkmıştır ve ilk ne zaman var olduğunu göstermez.
 Karşılaştırma çevrimdışı çalışır ve vaka dosyasını değiştirmez.
 
+## Kayıtlı vakalarda arama
+
+**Araştırma → Vaka arama** sekmesinde bir ifade girip aranacak dosyaları
+seçin. Aynı dosyaları terminalden de verebilirsiniz.
+
+```bash
+mesa --lang tr case-find "example.org" ilk.mesa.json ikinci.mesa.json --json
+```
+
+Arama seçilen en fazla 20 vaka dosyasını çevrimdışı okur. İfadeyi platform,
+durum, açıklama, profil bilgileri ve kaynak adresleri gibi kayıtlı bulgu
+alanlarında arar. Harf büyüklüğü ve aksanlar eşleşmeyi etkilemez. Sonuçlar
+dosya adlarını, sayıları ve 1'den başlayan tarama ve satır numaralarını
+gösterir. Önceki taramadan taşınan gözlemler işaretlenir. İlk 200 konum
+listelenir ve kalan eşleşmelerin tam sayısı verilir. CLI okunabilen vakaların
+sonuçlarını gösterir ve seçilen bir dosya okunamazsa 2 ile çıkar.
+
 ## Varlık envanteri karşılaştırması
 
 Kendi envanterinizi Mesa'nın kayıtlı alan adı raporuyla karşılaştırın. Bu işlem
