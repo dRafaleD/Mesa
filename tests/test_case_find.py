@@ -4,9 +4,11 @@ import tempfile
 import unittest
 from contextlib import redirect_stdout
 from pathlib import Path
-from unittest.mock import patch
+from unittest.mock import Mock, call, patch
 
 import main
+from gui.tabs.research import ResearchTabMixin
+from utils.language import using_language
 from utils.case_find import find_in_cases
 from utils.research import new_case, record_scan, save_case
 
@@ -58,3 +60,17 @@ class CaseFindTests(unittest.TestCase):
             find_in_cases("   ", [Path("case.mesa.json")])
         with self.assertRaises(ValueError):
             find_in_cases("example", [])
+
+    def test_desktop_worker_posts_localized_results_and_restores_search(self):
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder, "case.mesa.json")
+            case = new_case()
+            record_scan(case, "domain", "example.org", "standard", [{"platform": "Example"}])
+            save_case(path, case)
+            window = Mock()
+            with using_language("tr"):
+                ResearchTabMixin._search_selected_cases(window, "example", (path,))
+            first, last = window.post_ui.call_args_list
+            self.assertEqual(first.args[:2], (window._set_box, window.case_search_box))
+            self.assertIn("Dosya #1, tarama #1, satır #1", first.args[2])
+            self.assertEqual(last, call(window.case_search_button.configure, state="normal"))

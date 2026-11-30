@@ -15,6 +15,7 @@ from gui.widgets.reviews import FindingReviewMixin
 from utils.asset_inventory import compare_inventory_files, inventory_text
 from utils.case_check import case_check_text, check_case
 from utils.case_compare import case_comparison_text, compare_case_scans
+from utils.case_find import case_search_text, find_in_cases
 from utils.research import new_case, load_case, save_case, record_scan, graph_for_scan, result_key
 
 
@@ -67,6 +68,7 @@ class ResearchTabMixin(FindingReviewMixin):
         for name in (message('Finding review', 'Bulgu inceleme'), message('Relationship map', 'İlişki haritası'), message('Changes', 'Değişiklikler'), message('Timeline', 'Zaman çizelgesi'), message('Scan control', 'Tarama kontrolü')):
             self.research_tabs.add(name)
         self.setup_finding_reviews()
+        self._setup_case_search()
         mapping = self.research_tabs.tab(message('Relationship map', 'İlişki haritası'))
         self.graph_focus = ctk.CTkOptionMenu(mapping, values=[message('Select a profile', 'Profil seçin')], width=380, command=lambda _: self._draw_graph())
         self.graph_focus.pack(anchor='w', pady=5)
@@ -95,6 +97,47 @@ class ResearchTabMixin(FindingReviewMixin):
         self._graph = {'nodes': [], 'edges': []}
         self._refresh_case_menu()
         self.after(300, self._tick_scan_control)
+
+    def _setup_case_search(self):
+        title = message("Case search", "Vaka arama")
+        self.research_tabs.add(title)
+        tab = self.research_tabs.tab(title)
+        controls = ctk.CTkFrame(tab, fg_color="transparent")
+        controls.pack(fill="x", pady=(0, 8))
+        self.case_search_query = ctk.CTkEntry(controls, placeholder_text=message("Search phrase", "Arama ifadesi"))
+        self.case_search_query.pack(side="left", fill="x", expand=True, padx=(0, 8))
+        self.case_search_button = ctk.CTkButton(
+            controls, text=message("Select cases and search", "Vakaları seç ve ara"),
+            command=self._start_case_search, fg_color=CONTROL, width=180,
+        )
+        self.case_search_button.pack(side="right")
+        self.case_search_box = ctk.CTkTextbox(tab, wrap="word", fg_color=SURFACE, state="disabled")
+        self.case_search_box.pack(fill="both", expand=True)
+
+    def _start_case_search(self):
+        phrase = self.case_search_query.get().strip()
+        if not phrase or len(phrase) > 200:
+            self._set_box(self.case_search_box,
+                          message("Enter a search phrase of 1–200 characters.", "1–200 karakterlik bir arama ifadesi girin."))
+            return
+        selections = filedialog.askopenfilenames(
+            parent=self, title=message("Choose cases to search", "Aranacak vakaları seçin"),
+            filetypes=[("Mesa / Trackher", ("*.mesa.json", "*.trackher.json")), ("JSON", "*.json")],
+        )
+        if selections:
+            self.case_search_button.configure(state="disabled")
+            self._set_box(self.case_search_box, message("Searching selected cases…", "Seçili vakalar aranıyor…"))
+            self.run_in_thread(self._search_selected_cases, phrase, tuple(map(Path, selections)))
+
+    def _search_selected_cases(self, phrase, paths):
+        try:
+            try:
+                report = case_search_text(find_in_cases(phrase, paths))
+            except ValueError as exc:
+                report = str(exc)
+            self.post_ui(self._set_box, self.case_search_box, report)
+        finally:
+            self.post_ui(self.case_search_button.configure, state="normal")
 
     def _compare_asset_inventory(self):
         title = message("Asset inventory comparison", "Varlık envanteri karşılaştırması")
