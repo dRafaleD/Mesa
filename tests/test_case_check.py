@@ -5,11 +5,14 @@ import unittest
 from contextlib import redirect_stdout
 from copy import deepcopy
 from pathlib import Path
+from unittest.mock import Mock
 
 import main
 
+from gui.tabs.research import ResearchTabMixin
 from utils.case_check import check_case
 from utils.finding_reviews import finding_id, set_review
+from utils.language import using_language
 from utils.research import new_case, record_scan, save_case
 
 
@@ -73,3 +76,17 @@ class CaseCheckTests(unittest.TestCase):
             with self.assertRaises(SystemExit) as exit_code:
                 main.main(["case-check", str(path)])
             self.assertEqual(exit_code.exception.code, 2)
+
+    def test_desktop_checks_unsaved_case_in_selected_language(self):
+        case = new_case("PRIVATE")
+        record_scan(case, "username", "PRIVATE", "standard", [], stopped=True)
+        original = deepcopy(case)
+        window = Mock(_case=case)
+        with using_language("tr"):
+            ResearchTabMixin._check_open_case(window)
+        window._show_document.assert_called_once()
+        title, report = window._show_document.call_args.args
+        self.assertEqual(title, "Vaka kontrolü")
+        self.assertIn("Tarama #1: durduruldu", report)
+        self.assertNotIn("PRIVATE", report)
+        self.assertEqual(case, original)

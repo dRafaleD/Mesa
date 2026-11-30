@@ -13,6 +13,7 @@ from tkinter import filedialog, messagebox
 from gui.widgets.common import ctk
 from gui.widgets.reviews import FindingReviewMixin
 from utils.asset_inventory import compare_inventory_files, inventory_text
+from utils.case_check import case_check_text, check_case
 from utils.research import new_case, load_case, save_case, record_scan, graph_for_scan, result_key
 
 
@@ -55,6 +56,10 @@ class ResearchTabMixin(FindingReviewMixin):
         ctk.CTkButton(
             row, text=message("Compare inventory", "Envanteri karşılaştır"),
             command=self._compare_asset_inventory, width=150, fg_color=CONTROL,
+        ).pack(side="right", padx=4)
+        ctk.CTkButton(
+            row, text=message("Case check", "Vaka kontrolü"),
+            command=self._check_open_case, width=115, fg_color=CONTROL,
         ).pack(side="right", padx=4)
         self.research_tabs = ctk.CTkTabview(tab, fg_color=SURFACE)
         self.research_tabs.pack(fill='both', expand=True)
@@ -99,6 +104,15 @@ class ResearchTabMixin(FindingReviewMixin):
             messagebox.showerror(title, str(exc), parent=self)
             return
         self._show_document(title, inventory_text(result))
+
+    def _check_open_case(self):
+        title = message("Case check", "Vaka kontrolü")
+        try:
+            result = check_case(self._case)
+        except (ValueError, TypeError) as exc:
+            messagebox.showerror(title, str(exc), parent=self)
+            return
+        self._show_document(title, case_check_text(result))
 
     def _set_box(self, box, text):
         box.configure(state='normal')
