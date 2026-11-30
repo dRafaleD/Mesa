@@ -132,6 +132,21 @@ gösterir. Önceki taramadan taşınan gözlemler işaretlenir. İlk 200 konum
 listelenir ve kalan eşleşmelerin tam sayısı verilir. CLI okunabilen vakaların
 sonuçlarını gösterir ve seçilen bir dosya okunamazsa 2 ile çıkar.
 
+## Kayıtlı kaynakları inceleme
+
+Bir tarama seçip **Araştırma → Zaman çizelgesi → Seçili taramanın kaynakları** düğmesine tıklayın.
+
+```bash
+mesa --lang tr case-sources vaka.mesa.json --scan 2 --json
+```
+
+Vakanın tamamını özetlemek için tarama numarasını vermeyin. Her satır, mevcut
+en doğrudan kaynak adresine göre sayılır. Kaydedilen yanıtlar, kayıtlı kaynaklar
+ve yedek sonuç bağlantıları ayrı sayılır. Bağlantısı olmayan satırlarda web
+dışında kanıt bulunabilir. Alan adları yol, sorgu ve parça olmadan gösterilir.
+En fazla 100 kaynak alanı ve bağlantısız 100 satır listelenir. Gösterilmeyen
+kayıtlar ayrıca sayılır. Komut kayıtlı vakayı çevrimdışı okur.
+
 ## Varlık envanteri karşılaştırması
 
 Kendi envanterinizi Mesa'nın kayıtlı alan adı raporuyla karşılaştırın. Bu işlem

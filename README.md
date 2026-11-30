@@ -502,6 +502,21 @@ The first 200 locations are shown, with an exact count of any remaining matches.
 The CLI outputs results from readable cases and exits with 2 if any selected
 file cannot be read as a Mesa case.
 
+## Review recorded sources
+
+Choose a saved scan, then open **Investigation → Timeline → Selected scan sources**.
+
+```bash
+mesa case-sources case.mesa.json --scan 2 --json
+```
+
+Omit the scan number to summarize the entire case. Each row is counted under
+its best recorded source address. Captured responses, recorded references and
+fallback result links have separate counts. Rows without a URL may still have
+non-web evidence. Hostnames are shown without URL paths, queries or fragments.
+Up to 100 source hosts and 100 rows without a URL are listed, with totals for
+omitted entries. The command reads the saved case offline.
+
 ## Asset inventory reconciliation
 
 Compare an inventory from your own organization with an existing Mesa JSON domain
