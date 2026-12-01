@@ -69,6 +69,7 @@ def build_parser() -> argparse.ArgumentParser:
             "  %(prog)s case-scans case.mesa.json --stopped\n"
             "  %(prog)s case-queue case.mesa.json --state stale --json\n"
             "  %(prog)s case-timeline case.mesa.json --csv\n"
+            "  %(prog)s case-overview case.mesa.json --json\n"
             "  %(prog)s share report.json --json\n"
             "  %(prog)s inventory inventory.json domain-report.json --json\n"
             "  %(prog)s --email user@example.com\n"
@@ -663,6 +664,35 @@ def _run_case_timeline(arguments) -> int:
     return 0
 
 
+def _run_case_overview(arguments) -> int:
+    import json
+    from pathlib import Path
+
+    from utils.case_overview import case_overview, case_overview_text
+    from utils.research import load_case
+
+    parser = argparse.ArgumentParser(
+        prog="mesa case-overview",
+        description=message("Summarize scan coverage, diagnostics and pending reviews.",
+                            "Tarama kapsamını, vaka kontrollerini ve bekleyen incelemeleri özetleyin."),
+        allow_abbrev=False,
+    )
+    parser.add_argument("case", type=Path, help=message("Saved case file", "Kayıtlı vaka dosyası"))
+    parser.add_argument("--json", action="store_true", help=message("Print JSON", "JSON yazdır"))
+    args = parser.parse_args(arguments)
+    try:
+        if not args.case.is_file():
+            raise ValueError(message("Choose a readable case file.", "Okunabilir bir vaka dosyası seçin."))
+        overview = case_overview(load_case(args.case))
+    except (OSError, TypeError, ValueError) as exc:
+        parser.error(str(exc))
+    if args.json:
+        print(json.dumps(overview, indent=2))
+    else:
+        console.print(case_overview_text(overview), markup=False)
+    return 0
+
+
 def main(argv=None) -> None:
     """Main entry point."""
     arguments = sys.argv[1:] if argv is None else list(argv)
@@ -690,6 +720,8 @@ def main(argv=None) -> None:
             sys.exit(_run_case_queue(action_arguments[1:]))
         if action_arguments and action_arguments[0] == "case-timeline":
             sys.exit(_run_case_timeline(action_arguments[1:]))
+        if action_arguments and action_arguments[0] == "case-overview":
+            sys.exit(_run_case_overview(action_arguments[1:]))
         _run(arguments, action_arguments)
 
 

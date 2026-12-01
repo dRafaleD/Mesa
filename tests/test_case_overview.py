@@ -1,11 +1,18 @@
+import io
+import json
+import tempfile
 import unittest
+from contextlib import redirect_stdout
 from copy import deepcopy
+from pathlib import Path
 from unittest.mock import patch
+
+import main
 
 from utils.case_check import check_case
 from utils.case_overview import case_overview
 from utils.case_queue import case_queue
-from utils.research import new_case, record_scan
+from utils.research import new_case, record_scan, save_case
 
 
 class CaseOverviewTests(unittest.TestCase):
@@ -42,3 +49,16 @@ class CaseOverviewTests(unittest.TestCase):
         self.assertEqual(result["scan_types"], [])
         self.assertEqual(result["queue"]["locations"], [])
         self.assertEqual(result["queue"]["matching"], 0)
+
+    def test_cli_json_reads_overview_without_changing_case(self):
+        case = new_case("PRIVATE_TITLE")
+        record_scan(case, "domain", "secret.example", "standard", [], stopped=True)
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory, "case.mesa.json")
+            save_case(path, case)
+            original = path.read_bytes()
+            with redirect_stdout(io.StringIO()) as out, self.assertRaises(SystemExit) as code:
+                main.main(["case-overview", str(path), "--json"])
+            self.assertEqual(code.exception.code, 0)
+            self.assertEqual(json.loads(out.getvalue()), case_overview(case))
+            self.assertEqual(path.read_bytes(), original)
