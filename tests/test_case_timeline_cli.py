@@ -4,6 +4,7 @@ import json
 import tempfile
 import unittest
 from contextlib import redirect_stderr, redirect_stdout
+from datetime import date
 from pathlib import Path
 from unittest.mock import Mock, patch
 
@@ -129,3 +130,37 @@ class CaseTimelineCliTests(unittest.TestCase):
         row, = csv.DictReader(io.StringIO(exported, newline=""))
         self.assertEqual(row["title"], "First line\rSecond line")
         self.assertEqual(row["time_kind"], "published")
+
+    def test_desktop_range_uses_utc_days_and_keeps_visible_events_on_error(self):
+        case = new_case()
+        record_scan(case, "mentions", "Example", "standard", [{
+            "status": "possible",
+            "public_metadata": {"records": [
+                {"url": "https://example.org/before", "published": "2025-01-01"},
+                {"url": "https://example.org/match", "published": "2025-01-03T01:00:00+03:00"},
+            ]},
+        }])
+        start, end = Mock(), Mock()
+        start.get.return_value = end.get.return_value = "2025-01-02"
+        window = Mock(_case=case, timeline_date_entries=[start, end])
+        window._render_case_timeline.side_effect = lambda: IntelligenceTabMixin._render_case_timeline(window)
+        window._apply_timeline_range.side_effect = lambda: IntelligenceTabMixin._apply_timeline_range(window)
+
+        with using_language("tr"):
+            IntelligenceTabMixin._apply_timeline_range(window)
+            self.assertEqual(window._timeline_date_range, (date(2025, 1, 2), date(2025, 1, 2)))
+            event, = window._visible_timeline_events
+            self.assertEqual(event["url"], "https://example.org/match")
+            end.get.return_value = "2024-01-01"
+            IntelligenceTabMixin._apply_timeline_range(window)
+            window.timeline_range_status.configure.assert_called_with(
+                text="Başlangıç tarihi bitiş tarihinden sonra olamaz."
+            )
+            self.assertEqual(window._visible_timeline_events, [event])
+
+            start.get.return_value = end.get.return_value = ""
+            IntelligenceTabMixin._clear_timeline_range(window)
+            start.delete.assert_called_once_with(0, "end")
+            end.delete.assert_called_once_with(0, "end")
+            self.assertEqual(window._timeline_date_range, (None, None))
+            self.assertEqual(len(window._visible_timeline_events), 2)

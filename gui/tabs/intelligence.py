@@ -10,6 +10,7 @@ from tkinter import filedialog, messagebox
 from gui.widgets.common import ctk
 from osint.intelligence import RESEARCH_MODES, normalize_target, research_public
 from utils.atomic_write import write_atomic
+from utils.research import case_timeline, parse_timeline_day, validate_timeline_range
 from utils.timeline_export import timeline_csv, timeline_json
 
 
@@ -87,6 +88,42 @@ class IntelligenceTabMixin:
                 command=lambda selected=file_format: self._export_visible_timeline(selected),
             ).pack(side='right', padx=(5, 0))
 
+        dates = ctk.CTkFrame(parent, fg_color='transparent')
+        dates.pack(fill='x', pady=(0, 4))
+        self._timeline_date_range = (None, None)
+        self.timeline_date_entries = []
+        for label in (message('From (UTC)', 'Başlangıç (UTC)'), message('To (UTC)', 'Bitiş (UTC)')):
+            ctk.CTkLabel(dates, text=label).pack(side='left', padx=(0, 4))
+            entry = ctk.CTkEntry(
+                dates, width=115, placeholder_text=message('YYYY-MM-DD', 'YYYY-AA-GG'),
+            )
+            entry.pack(side='left', padx=(0, 8))
+            entry.bind('<Return>', lambda _: self._apply_timeline_range())
+            self.timeline_date_entries.append(entry)
+        ctk.CTkButton(dates, text=message('Apply', 'Uygula'), width=72,
+                      command=self._apply_timeline_range, fg_color=CONTROL).pack(side='left', padx=(0, 5))
+        ctk.CTkButton(dates, text=message('Clear dates', 'Tarihleri temizle'), width=108,
+                      command=self._clear_timeline_range, fg_color=CONTROL).pack(side='left')
+        self.timeline_range_status = ctk.CTkLabel(parent, text='', text_color=MUTED)
+        self.timeline_range_status.pack(anchor='w')
+
+    def _apply_timeline_range(self):
+        try:
+            start, end = (parse_timeline_day(value) if value else None
+                          for value in (entry.get().strip() for entry in self.timeline_date_entries))
+            validate_timeline_range(start, end)
+        except ValueError as exc:
+            self.timeline_range_status.configure(text=str(exc))
+            return
+        self._timeline_date_range = (start, end)
+        self.timeline_range_status.configure(text='')
+        self._render_case_timeline()
+
+    def _clear_timeline_range(self):
+        for entry in self.timeline_date_entries:
+            entry.delete(0, 'end')
+        self._apply_timeline_range()
+
     def _export_visible_timeline(self, file_format):
         title = message('Export timeline', 'Zaman çizelgesini dışa aktar')
         extension = '.' + file_format
@@ -111,14 +148,15 @@ class IntelligenceTabMixin:
                             parent=self)
 
     def _render_case_timeline(self):
-        from utils.research import case_timeline
         lines = [message('SOURCE TIMELINE', 'KAYNAKLI ZAMAN ÇİZELGESİ'),
                  message('Publication and archive dates are shown separately from collection time. Matches do not establish ownership.', 'Yayın / arşiv tarihi ile toplama zamanı ayrı gösterilir. Eşleşmeler sahiplik kanıtı değildir.'), '']
         labels = timeline_date_labels()
         filters = self.__dict__.get('timeline_date_filter')
         selected = filters.get() if filters is not None else None
         time_kind = next((key for key, label in labels.items() if label == selected), None)
-        self._visible_timeline_events = case_timeline(self._case, time_kind=time_kind)
+        start, end = self.__dict__.get('_timeline_date_range', (None, None))
+        self._visible_timeline_events = case_timeline(self._case, time_kind=time_kind,
+                                                      from_date=start, to_date=end)
         for event in self._visible_timeline_events:
             meaning = labels.get(event['time_kind'], event['time_kind'])
             label = (message("News feed", "Haber akışı") if event.get("source_kind") == "news_feed"
