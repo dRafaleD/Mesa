@@ -232,6 +232,20 @@ biliniyorsa toplama zamanı korunur. CSV, hesap tablosunun formül olarak
 yorumlayabileceği değerleri korur. İki format da hedef adlarını, bulgu
 başlıklarını ve kaynak adreslerini içerir.
 
+## Vaka özetini açma
+
+**Araştırma → Zaman çizelgesi → Vaka özeti** ile açık vakayı, terminalden de
+kayıtlı bir vakayı özetleyebilirsiniz.
+
+```bash
+mesa --lang tr case-overview vaka.mesa.json --json
+```
+
+Özet, türe göre tarama sayılarını, dikkat isteyen taramaları ve durum ile
+önceliğe göre inceleme sayılarını gösterir. Kuyruk sırasındaki ilk beş
+incelemenin konumunu ve kalan kayıt sayısını verir. Hedef adları, vaka notları,
+bağlantılar ve kanıt içerikleri özete eklenmez.
+
 ## Varlık envanteri karşılaştırması
 
 Kendi envanterinizi Mesa'nın kayıtlı alan adı raporuyla karşılaştırın. Bu işlem

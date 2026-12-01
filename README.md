@@ -590,6 +590,19 @@ date type, source address and collection time when known. CSV protects values
 that spreadsheets may interpret as formulas. Both formats include the case's
 target names, finding titles and source URLs.
 
+## Open the case overview
+
+Find **Case overview** in **Investigation → Timeline**, or summarize a saved case from the terminal.
+
+```bash
+mesa case-overview case.mesa.json --json
+```
+
+The overview combines scan counts by type, diagnostic flags, and pending review
+counts by state and priority. It shows the first five review locations in queue
+order and the count of remaining matches. Target names, case notes, URLs and
+evidence contents are omitted.
+
 ## Asset inventory reconciliation
 
 Compare an inventory from your own organization with an existing Mesa JSON domain
