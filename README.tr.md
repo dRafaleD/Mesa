@@ -185,10 +185,12 @@ taşınan satırların sayısını gösterir. Hedef adları ve bulgu içerikleri
 
 **Araştırma → Zaman çizelgesi → Vaka inceleme kuyruğu** altında bir kayıt
 seçin. **Bulguya git** düğmesi inceleme sekmesinde ilgili satırı açar.
+Kuyruğu durum ve öncelik menüleriyle filtreleyebilirsiniz.
 
 ```bash
 mesa --lang tr case-queue vaka.mesa.json
 mesa --lang tr case-queue vaka.mesa.json --state stale --priority high --json
+mesa --lang tr case-queue vaka.mesa.json --state stale --csv > inceleme-kuyrugu.csv
 ```
 
 Kuyruk bekleyen, kararsız ve kanıtı değişen bulguları önceliğe göre listeler.
@@ -196,6 +198,7 @@ Her bulgunun son kaydını kullanırken doğrudan gözlemlere, önceki taramalar
 taşınan satırlara göre öncelik verir. İncelemesi olmayan bir bulgunun kuyruğa
 girmesi için kayıtlı durumu found veya possible olmalıdır. En fazla 200 konum
 gösterilir. Çıktı, hedef ve notları göstermeden tarama ve satır numarası verir.
+CSV, 200 konumluk gösterim sınırından bağımsız olarak tüm eşleşmeleri içerir.
 
 ## Varlık envanteri karşılaştırması
 

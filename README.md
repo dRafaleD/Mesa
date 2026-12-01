@@ -557,10 +557,12 @@ The index omits target names and finding contents.
 
 Open **Investigation → Timeline → Case review queue**. Select an entry and
 choose **Go to finding** to open the original scan row in the review panel.
+Use the state and priority menus to narrow the queue.
 
 ```bash
 mesa case-queue case.mesa.json
 mesa case-queue case.mesa.json --state stale --priority high --json
+mesa case-queue case.mesa.json --state stale --csv > review-queue.csv
 ```
 
 The queue lists pending, uncertain and changed findings in priority order.
@@ -568,6 +570,7 @@ It uses the latest recorded observation per finding and prefers actual observati
 over rows carried from previous scans. A finding without a saved review enters
 only when its recorded status is found or possible. Up to 200 locations are
 shown. The queue reports scan and row numbers without exposing targets or notes.
+CSV includes every match without the 200-location display limit.
 
 ## Asset inventory reconciliation
 
