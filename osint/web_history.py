@@ -312,7 +312,8 @@ def _normalized_link(url):
     p = urlsplit(url)
     query = [(k, v) for k, v in parse_qsl(p.query, keep_blank_values=True)
              if not k.lower().startswith('utm_') and k.lower() not in ('gclid', 'fbclid')]
-    return urlunsplit((p.scheme.lower(), p.netloc.lower(), p.path.rstrip('/'), urlencode(sorted(query)), ''))
+    # Path suffixes and query ordering can identify different articles.
+    return urlunsplit((p.scheme.lower(), p.netloc.lower(), p.path or '/', urlencode(query), ''))
 
 
 def _mention_records(body):

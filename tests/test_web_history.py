@@ -123,6 +123,19 @@ class WebResearchTests(unittest.IsolatedAsyncioTestCase):
                          ['2020-01-02T12:00:00+00:00', '2020-01-03T12:00:00+00:00'])
         self.assertEqual(record['alternate_records'][0]['source'], 'Example News')
 
+    async def test_mentions_preserve_meaningful_path_and_query_differences(self):
+        payload = rss(
+            item('Ordered first', 'https://news.example.com/a?item=1&amp;item=2')
+            + item('Ordered second', 'https://news.example.com/a?item=2&amp;item=1')
+            + item('Directory article', 'https://news.example.com/a/?item=1&amp;item=2')
+            + item('Tracked first', 'https://news.example.com/a?item=1&amp;utm_medium=rss&amp;item=2')
+        )
+        row, _ = await self.run_request(research_mentions, 'Example', payload)
+        records = row['public_metadata']['records']
+        self.assertEqual([entry['title'] for entry in records],
+                         ['Ordered first', 'Ordered second', 'Directory article'])
+        self.assertEqual(records[0]['duplicate_count'], 1)
+
     async def test_mentions_empty_and_invalid(self):
         row, _ = await self.run_request(research_mentions, 'Example', rss())
         self.assertEqual(row['status'], 'not_found')
