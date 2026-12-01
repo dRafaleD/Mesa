@@ -98,6 +98,7 @@ class CaseTimelineCliTests(unittest.TestCase):
             "status": "possible",
             "public_metadata": {"records": [
                 {"url": "https://example.org/news", "title": "İstanbul", "published": "2025-01-01"},
+                {"url": "https://example.org/outside-range", "title": "Later", "published": "2025-02-01"},
                 {"url": "https://example.org/undated", "title": "Undated"},
             ]},
         }])
@@ -105,7 +106,8 @@ class CaseTimelineCliTests(unittest.TestCase):
             path = Path(folder, "case.mesa.json")
             save_case(path, case)
             original = path.read_bytes()
-            window = Mock(_case=case, _case_path=path, timeline_date_filter=Mock())
+            window = Mock(_case=case, _case_path=path, timeline_date_filter=Mock(),
+                          _timeline_date_range=(date(2025, 1, 1), date(2025, 1, 31)))
             window.timeline_date_filter.get.return_value = "Yayın tarihi"
             with (using_language("tr"),
                   patch("gui.tabs.intelligence.filedialog.asksaveasfilename") as save_dialog,
@@ -117,7 +119,8 @@ class CaseTimelineCliTests(unittest.TestCase):
                     save_dialog.return_value = str(destination)
                     IntelligenceTabMixin._export_visible_timeline(window, file_format)
                     with redirect_stdout(io.StringIO()) as out, self.assertRaises(SystemExit) as code:
-                        main.main(["case-timeline", str(path), "--time-kind", "published", "--" + file_format])
+                        main.main(["case-timeline", str(path), "--time-kind", "published",
+                                   "--from", "2025-01-01", "--to", "2025-01-31", "--" + file_format])
                     self.assertEqual(code.exception.code, 0)
                     self.assertEqual(destination.read_bytes(), out.getvalue().encode("utf-8"))
                 save_dialog.return_value = str(path)

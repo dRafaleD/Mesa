@@ -215,11 +215,11 @@ CSV, 200 konumluk gösterim sınırından bağımsız olarak tüm eşleşmeleri 
 
 ## Vaka zaman çizelgesini dışa aktarma
 
-**Araştırma → Zaman çizelgesi** bölümünde tarih türü menüsüyle görünümü
-filtreleyin. **CSV dışa aktar** ve **JSON dışa aktar** düğmeleri ekranda
-listelenen olayları kaydeder. Terminalde tarih türü ve UTC tarih aralığı
-kullanılabilir.
-Başlangıç ve bitiş günleri aralığa dahildir.
+**Araştırma → Zaman çizelgesi** bölümünde tarih türünü seçebilir veya
+YYYY-AA-GG biçiminde başlangıç ve bitiş tarihinden birini ya da ikisini girip
+**Uygula** düğmesine basabilirsiniz. Her iki UTC günü aralığa dahildir.
+**Tarihleri temizle** aralığı sıfırlar. **CSV dışa aktar** ve **JSON dışa aktar**
+düğmeleri ekranda listelenen olayları kaydeder. Terminal aynı filtreleri destekler.
 
 ```bash
 mesa --lang tr case-timeline vaka.mesa.json --json
