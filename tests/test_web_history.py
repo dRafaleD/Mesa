@@ -211,6 +211,36 @@ class WebResearchTests(unittest.IsolatedAsyncioTestCase):
         self.assertNotIn('removed_links', row['public_metadata']['comparison'])
         self.assertEqual(len(row['public_metadata']['records']), 1)
 
+    async def test_archive_link_cap_does_not_create_false_removals_or_additions(self):
+        urls = ['https://web.archive.org/web/' + stamp + '/https://example.com/'
+                for stamp in ('20200102030405', '20210102030405')]
+
+        for truncated_side in ('after', 'before'):
+            with self.subTest(truncated_side=truncated_side):
+                def handler(request):
+                    side = 'before' if '20200102030405' in str(request.url) else 'after'
+                    if side == truncated_side:
+                        links = '<a href="/a">A</a><a href="/b">B</a><a href="/c">C</a>'
+                    else:
+                        links = '<a href="/c">C</a><a href="/c">Repeat</a>'
+                    return httpx.Response(200, text='<html><p style aria-hidden>Visible</p>'
+                                          + '<a href="https://[invalid">Malformed</a>' + links + '</html>')
+
+                with patch('osint.web_history.MAX_ARCHIVED_LINKS', 2):
+                    async with httpx.AsyncClient(transport=httpx.MockTransport(handler)) as client:
+                        row, = await compare_archived_pages('example.com', urls, client)
+                data = row['public_metadata']
+                comparison = data['comparison']
+                self.assertEqual(comparison['link_coverage'], 'partial')
+                self.assertEqual([record['links_truncated'] for record in data['records']],
+                                 [truncated_side == 'before', truncated_side == 'after'])
+                if truncated_side == 'after':
+                    self.assertNotIn('removed_links', comparison)
+                    self.assertEqual(comparison['added_links'], ['https://example.com/a', 'https://example.com/b'])
+                else:
+                    self.assertNotIn('added_links', comparison)
+                    self.assertEqual(comparison['removed_links'], ['https://example.com/a', 'https://example.com/b'])
+
     async def test_archive_selection_validation(self):
         for urls in ([], ['https://attacker.org/web/20200102030405/https://example.com/'],
                      ['https://web.archive.org/web/20200102030405/https://other.com/'],

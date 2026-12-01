@@ -17,6 +17,7 @@ from utils.public_data import public_url
 
 MAX_RESPONSE_BYTES = 1_000_000
 MAX_RECORDS = 30
+MAX_ARCHIVED_LINKS = 200
 DEADLINE_SECONDS = 25
 CDX_URL = 'https://web.archive.org/cdx/search/cdx'
 NEWS_URL = 'https://news.google.com/rss/search'
@@ -209,6 +210,7 @@ class _ArchivedPage(HTMLParser):
         self.original, self.links, self.text, self.title = original, set(), [], []
         self.stack, self.in_title = [], False
         self.nodes = 0
+        self.links_truncated = False
 
     def handle_starttag(self, tag, attrs):
         self.nodes += 1
@@ -216,8 +218,8 @@ class _ArchivedPage(HTMLParser):
             raise ValueError('Archive HTML complexity limit exceeded')
         attrs = dict(attrs)
         hidden = (tag in ('script', 'style', 'noscript', 'template') or 'hidden' in attrs
-                  or attrs.get('aria-hidden', '').lower() == 'true'
-                  or bool(re.search(r'(?:display\s*:\s*none|visibility\s*:\s*hidden)', attrs.get('style', ''), re.I)))
+                  or (attrs.get('aria-hidden') or '').lower() == 'true'
+                  or bool(re.search(r'(?:display\s*:\s*none|visibility\s*:\s*hidden)', attrs.get('style') or '', re.I)))
         excluded = hidden or any(value for _, value in self.stack)
         if tag not in {'area', 'base', 'br', 'col', 'embed', 'hr', 'img', 'input', 'link', 'meta', 'param', 'source', 'track', 'wbr'}:
             self.stack.append((tag, excluded))
@@ -225,15 +227,21 @@ class _ArchivedPage(HTMLParser):
             return
         if tag == 'title':
             self.in_title = True
-        if tag == 'a' and len(self.links) < 200:
-            href = attrs.get('href', '') or ''
-            if not href.strip() or href.startswith('#'):
+        if tag == 'a' and not self.links_truncated:
+            href = (attrs.get('href') or '').strip()
+            if not href or href.startswith('#'):
                 return
             # Wayback rewrites archived links; recover their public target.
             rewritten = re.match(r'^(?:https?://web\.archive\.org)?/web/\d{1,14}[a-z_]*/(https?://.+)$', href)
-            url = public_url(rewritten.group(1) if rewritten else urljoin(self.original, href))
-            if url:
-                self.links.add(url)
+            try:
+                url = public_url(rewritten.group(1) if rewritten else urljoin(self.original, href))
+            except ValueError:
+                return
+            if url and url not in self.links:
+                if len(self.links) == MAX_ARCHIVED_LINKS:
+                    self.links_truncated = True
+                else:
+                    self.links.add(url)
 
     def handle_endtag(self, tag):
         for i in range(len(self.stack) - 1, -1, -1):
@@ -288,7 +296,8 @@ async def compare_archived_pages(domain, archive_urls, client=None):
             return {'timestamp': datetime.strptime(stamp, '%Y%m%d%H%M%S').replace(tzinfo=timezone.utc).isoformat(),
                     'url': original, 'archive_url': source, 'source_url': source,
                     'title': ' '.join(' '.join(page.title).split())[:1000],
-                    'public_links': sorted(page.links), 'content_sha256': hashlib.sha256(visible.encode()).hexdigest()}
+                    'public_links': sorted(page.links), 'links_truncated': page.links_truncated,
+                    'content_sha256': hashlib.sha256(visible.encode()).hexdigest()}
         except _Unavailable as exc:
             return {'archive_url': source, 'status': 'unknown', 'unknown_cause': str(exc)}
         except httpx.TimeoutException:
@@ -310,11 +319,16 @@ async def compare_archived_pages(domain, archive_urls, client=None):
         row['unknown_cause'] = results[0].get('unknown_cause', 'parser_mismatch')
     if len(records) == 2 and records[0]['url'] == records[1]['url']:
         before, after = sorted(records, key=lambda r: r['timestamp'])
-        row['public_metadata']['comparison'] = {'status': 'compared',
-            'title_changed': before['title'] != after['title'],
-            'content_changed': before['content_sha256'] != after['content_sha256'],
-            'added_links': sorted(set(after['public_links']) - set(before['public_links'])),
-            'removed_links': sorted(set(before['public_links']) - set(after['public_links']))}
+        changes = {'status': 'compared',
+                   'title_changed': before['title'] != after['title'],
+                   'content_changed': before['content_sha256'] != after['content_sha256'],
+                   'link_coverage': 'partial' if before['links_truncated'] or after['links_truncated'] else 'sample_complete'}
+        before_links, after_links = set(before['public_links']), set(after['public_links'])
+        if not before['links_truncated']:
+            changes['added_links'] = sorted(after_links - before_links)
+        if not after['links_truncated']:
+            changes['removed_links'] = sorted(before_links - after_links)
+        row['public_metadata']['comparison'] = changes
     else:
         row['public_metadata']['comparison'] = {'status': 'unknown', 'reason': 'Two available captures of the same URL required'}
     return [row]
