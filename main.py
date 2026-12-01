@@ -624,21 +624,16 @@ def _run_case_queue(arguments) -> int:
 
 
 def _run_case_timeline(arguments) -> int:
-    from datetime import date
     from pathlib import Path
 
-    from utils.research import TIMELINE_TIME_KINDS, case_timeline, load_case
+    from utils.research import TIMELINE_TIME_KINDS, case_timeline, load_case, parse_timeline_day, validate_timeline_range
     from utils.timeline_export import timeline_csv, timeline_json
 
     def utc_day(value):
         try:
-            parsed = date.fromisoformat(value)
-            if parsed.isoformat() != value:
-                raise ValueError(value)
+            return parse_timeline_day(value)
         except ValueError as exc:
-            raise argparse.ArgumentTypeError(message("Use a date in YYYY-MM-DD format.",
-                                                     "YYYY-AA-GG biçiminde tarih girin.")) from exc
-        return parsed
+            raise argparse.ArgumentTypeError(str(exc)) from exc
 
     parser = argparse.ArgumentParser(
         prog="mesa case-timeline",
@@ -656,10 +651,8 @@ def _run_case_timeline(arguments) -> int:
     output.add_argument("--json", action="store_true", help=message("Print JSON (default)", "JSON yazdır (varsayılan)"))
     output.add_argument("--csv", action="store_true", help=message("Print CSV", "CSV yazdır"))
     args = parser.parse_args(arguments)
-    if args.from_date is not None and args.to_date is not None and args.from_date > args.to_date:
-        parser.error(message("Start date must be on or before the end date.",
-                             "Başlangıç tarihi bitiş tarihinden sonra olamaz."))
     try:
+        validate_timeline_range(args.from_date, args.to_date)
         if not args.case.is_file():
             raise ValueError(message("Choose a readable case file.", "Okunabilir bir vaka dosyası seçin."))
         events = case_timeline(load_case(args.case), time_kind=args.time_kind,

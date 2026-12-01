@@ -5,6 +5,7 @@ import hashlib
 import json
 
 from utils.atomic_write import write_atomic
+from utils.language import message
 from utils.public_data import public_url, profile_key, research_key
 from utils.correlation import _build_nodes, _pairwise_evidence
 
@@ -315,13 +316,29 @@ TIMELINE_TIME_KINDS = ('archive', 'certificate', 'published', 'source', 'collect
 MAX_TIMELINE_EVENTS = 2000
 
 
+def parse_timeline_day(value: str) -> date:
+    try:
+        parsed = date.fromisoformat(value)
+        if parsed.isoformat() != value:
+            raise ValueError(value)
+    except ValueError as exc:
+        raise ValueError(message("Use a date in YYYY-MM-DD format.",
+                                 "YYYY-AA-GG biçiminde tarih girin.")) from exc
+    return parsed
+
+
+def validate_timeline_range(from_date: date | None, to_date: date | None) -> None:
+    if from_date is not None and to_date is not None and from_date > to_date:
+        raise ValueError(message("Start date must be on or before the end date.",
+                                 "Başlangıç tarihi bitiş tarihinden sonra olamaz."))
+
+
 def case_timeline(case, *, time_kind: str | None = None,
                   from_date: date | None = None, to_date: date | None = None):
     """Return matching observations in chronological order, bounded by the event limit."""
     if time_kind is not None and time_kind not in TIMELINE_TIME_KINDS:
         raise ValueError('Unsupported timeline date type')
-    if from_date is not None and to_date is not None and from_date > to_date:
-        raise ValueError('Start date must be on or before the end date')
+    validate_timeline_range(from_date, to_date)
     start = from_date.isoformat() if from_date is not None else None
     end = to_date.isoformat() if to_date is not None else None
     events, seen = [], {}
