@@ -1,0 +1,44 @@
+import unittest
+from copy import deepcopy
+from unittest.mock import patch
+
+from utils.case_check import check_case
+from utils.case_overview import case_overview
+from utils.case_queue import case_queue
+from utils.research import new_case, record_scan
+
+
+class CaseOverviewTests(unittest.TestCase):
+    def test_overview_reuses_checks_and_queue_without_leaking_case_contents(self):
+        case = new_case("PRIVATE_TITLE")
+        record_scan(case, "domain", "secret.example", "standard", [
+            {"platform": f"private-{number}", "status": "found"} for number in range(7)
+        ], stopped=True)
+        record_scan(case, "domain", "secret.example", "standard", [])
+        record_scan(case, "username", "PRIVATE_TARGET", "quick", [])
+        before = deepcopy(case)
+
+        from utils.finding_reviews import index_case_observations
+        with patch("utils.case_overview.index_case_observations", wraps=index_case_observations) as index:
+            result = case_overview(case)
+        index.assert_called_once()
+        self.assertEqual(result["diagnostics"], check_case(case))
+        self.assertEqual(result["scan_types"], [
+            {"kind": "domain", "scans": 2, "stopped": 1},
+            {"kind": "username", "scans": 1, "stopped": 0},
+        ])
+        queue = case_queue(case)
+        self.assertEqual(result["queue"]["totals"], queue["totals"])
+        self.assertEqual(result["queue"]["locations"], queue["locations"][:5])
+        self.assertEqual(result["queue"]["omitted_locations"], 2)
+        self.assertNotIn("PRIVATE", repr(result))
+        self.assertNotIn("secret.example", repr(result))
+        self.assertNotIn("private-0", repr(result))
+        self.assertEqual(case, before)
+
+    def test_empty_case_has_no_scan_types_or_review_locations(self):
+        result = case_overview(new_case())
+        self.assertEqual(result["diagnostics"]["status"], "ok")
+        self.assertEqual(result["scan_types"], [])
+        self.assertEqual(result["queue"]["locations"], [])
+        self.assertEqual(result["queue"]["matching"], 0)
