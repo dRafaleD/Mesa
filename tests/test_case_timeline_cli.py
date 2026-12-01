@@ -1,0 +1,43 @@
+import csv
+import io
+import json
+import tempfile
+import unittest
+from contextlib import redirect_stdout
+from pathlib import Path
+
+import main
+from utils.research import new_case, record_scan, save_case
+
+
+class CaseTimelineCliTests(unittest.TestCase):
+    def test_exports_saved_events_and_neutralizes_spreadsheet_formulas(self):
+        case = new_case()
+        record_scan(case, "mentions", "@Example", "standard", [{
+            "status": "possible",
+            "public_metadata": {
+                "source_url": "https://news.google.com/rss/search?q=example",
+                "records": [
+                    {"url": "https://example.org/new", "title": "=2+2", "published": "2025-01-02"},
+                    {"url": "https://example.org/old", "title": "Earlier", "published": "2025-01-01"},
+                ],
+            },
+        }])
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder, "case.mesa.json")
+            save_case(path, case)
+            original = path.read_bytes()
+            outputs = {}
+            for option in ("--json", "--csv"):
+                with redirect_stdout(io.StringIO()) as out, self.assertRaises(SystemExit) as code:
+                    main.main(["case-timeline", str(path), option])
+                self.assertEqual(code.exception.code, 0)
+                outputs[option] = out.getvalue()
+            events = json.loads(outputs["--json"])["events"]
+            self.assertEqual([event["title"] for event in events], ["Earlier", "=2+2"])
+            self.assertEqual(events[1]["time_kind"], "published")
+            csv_rows = list(csv.DictReader(io.StringIO(outputs["--csv"])))
+            self.assertEqual(csv_rows[1]["title"], "'=2+2")
+            self.assertEqual(csv_rows[1]["target"], "'@Example")
+            self.assertEqual(csv_rows[1]["source_kind"], "news_feed")
+            self.assertEqual(path.read_bytes(), original)

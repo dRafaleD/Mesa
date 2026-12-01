@@ -153,7 +153,7 @@ def review_rows(case, scan, *, query='', state='all', priority='all'):
     return rows
 
 
-def _csv_cell(value):
+def safe_csv_cell(value):
     text = str(value)
     # Spreadsheet programs may evaluate formulas even in quoted CSV cells.
     if text.lstrip().startswith(('=', '+', '-', '@')) or text.startswith(('\t', '\r', '\n')):
@@ -171,5 +171,5 @@ def export_reviews_csv(path, rows):
         values = [row['site'], row['handle'], row['detection'], VIEW_STATES[review['view_state']], REVIEW_STATES[review['state']],
                   PRIORITIES[review['priority']], ', '.join(review['tags']), review['notes'],
                   str(review['stale']), review['updated_at'], row['url']]
-        writer.writerow([_csv_cell(value) for value in values])
+        writer.writerow([safe_csv_cell(value) for value in values])
     write_atomic(path, stream.getvalue().encode('utf-8-sig'))
