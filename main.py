@@ -67,6 +67,7 @@ def build_parser() -> argparse.ArgumentParser:
             "  %(prog)s case-sources case.mesa.json --json\n"
             "  %(prog)s case-fingerprint case.mesa.json --json\n"
             "  %(prog)s case-scans case.mesa.json --stopped\n"
+            "  %(prog)s case-queue case.mesa.json --state stale --json\n"
             "  %(prog)s share report.json --json\n"
             "  %(prog)s inventory inventory.json domain-report.json --json\n"
             "  %(prog)s --email user@example.com\n"
@@ -582,6 +583,36 @@ def _run_case_scans(arguments) -> int:
     return 0
 
 
+def _run_case_queue(arguments) -> int:
+    import json
+    from pathlib import Path
+
+    from utils.case_queue import PRIORITY_ORDER, QUEUE_STATES, case_queue, case_queue_text
+    from utils.research import load_case
+
+    parser = argparse.ArgumentParser(
+        prog="mesa case-queue",
+        description=message("Find saved observations that need review.", "İnceleme bekleyen kayıtlı gözlemleri bulun."),
+        allow_abbrev=False,
+    )
+    parser.add_argument("case", type=Path, help=message("Saved case file", "Kayıtlı vaka dosyası"))
+    parser.add_argument("--state", choices=QUEUE_STATES, help=message("Filter by review state", "İnceleme durumuna göre filtrele"))
+    parser.add_argument("--priority", choices=PRIORITY_ORDER, help=message("Filter by priority", "Önceliğe göre filtrele"))
+    parser.add_argument("--json", action="store_true", help=message("Print JSON", "JSON yazdır"))
+    args = parser.parse_args(arguments)
+    try:
+        if not args.case.is_file():
+            raise ValueError(message("Choose a readable case file.", "Okunabilir bir vaka dosyası seçin."))
+        result = case_queue(load_case(args.case), state=args.state, priority=args.priority)
+    except (OSError, TypeError, ValueError) as exc:
+        parser.error(str(exc))
+    if args.json:
+        print(json.dumps(result, indent=2))
+    else:
+        console.print(case_queue_text(result), markup=False)
+    return 0
+
+
 def main(argv=None) -> None:
     """Main entry point."""
     arguments = sys.argv[1:] if argv is None else list(argv)
@@ -605,6 +636,8 @@ def main(argv=None) -> None:
             sys.exit(_run_case_fingerprint(action_arguments[1:]))
         if action_arguments and action_arguments[0] == "case-scans":
             sys.exit(_run_case_scans(action_arguments[1:]))
+        if action_arguments and action_arguments[0] == "case-queue":
+            sys.exit(_run_case_queue(action_arguments[1:]))
         _run(arguments, action_arguments)
 
 
