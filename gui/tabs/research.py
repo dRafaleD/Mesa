@@ -17,6 +17,7 @@ from utils.case_check import case_check_text, check_case
 from utils.case_compare import case_comparison_text, compare_case_scans
 from utils.case_find import case_search_text, find_in_cases
 from utils.case_integrity import case_fingerprint_text, fingerprint_case
+from utils.case_overview import case_overview, case_overview_text
 from utils.case_queue import PRIORITY_ORDER, QUEUE_STATES, collect_case_queue, summarize_case_queue
 from utils.finding_reviews import PRIORITIES, VIEW_STATES
 from utils.case_scan_index import case_scan_index, case_scan_index_text
@@ -100,6 +101,10 @@ class ResearchTabMixin(FindingReviewMixin):
         timeline = self.research_tabs.tab(message('Timeline', 'Zaman çizelgesi'))
         timeline_actions = ctk.CTkFrame(timeline, fg_color="transparent")
         timeline_actions.pack(fill="x", pady=(0, 5))
+        ctk.CTkButton(
+            timeline_actions, text=message("Case overview", "Vaka özeti"),
+            command=self._show_case_overview, width=125, fg_color=CONTROL,
+        ).pack(side="left", padx=(0, 6))
         ctk.CTkButton(
             timeline_actions, text=message("Selected scan sources", "Seçili taramanın kaynakları"),
             command=self._show_scan_sources, width=195, fg_color=CONTROL,
@@ -193,6 +198,15 @@ class ResearchTabMixin(FindingReviewMixin):
             messagebox.showerror(title, str(exc), parent=self)
             return
         self._show_document(title, case_check_text(result))
+
+    def _show_case_overview(self):
+        title = message("Case overview", "Vaka özeti")
+        try:
+            overview = case_overview(self._case)
+        except (TypeError, ValueError) as exc:
+            messagebox.showerror(title, str(exc), parent=self)
+            return
+        self._show_document(title, case_overview_text(overview))
 
     def _show_case_queue(self):
         title = message("Case review queue", "Vaka inceleme kuyruğu")

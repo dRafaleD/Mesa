@@ -5,9 +5,11 @@ import unittest
 from contextlib import redirect_stdout
 from copy import deepcopy
 from pathlib import Path
-from unittest.mock import patch
+from unittest.mock import Mock, patch
 
 import main
+from gui.tabs.research import ResearchTabMixin
+from utils.language import using_language
 
 from utils.case_check import check_case
 from utils.case_overview import case_overview
@@ -62,3 +64,17 @@ class CaseOverviewTests(unittest.TestCase):
             self.assertEqual(code.exception.code, 0)
             self.assertEqual(json.loads(out.getvalue()), case_overview(case))
             self.assertEqual(path.read_bytes(), original)
+
+    def test_desktop_overview_displays_localized_attention_and_queue(self):
+        case = new_case()
+        record_scan(case, "domain", "secret.example", "standard", [
+            {"platform": "private", "status": "found"},
+        ], stopped=True)
+        window = Mock(_case=case)
+        with using_language("tr"):
+            ResearchTabMixin._show_case_overview(window)
+        title, report = window._show_document.call_args.args
+        self.assertEqual(title, "Vaka özeti")
+        self.assertIn("Tarama #1: durduruldu", report)
+        self.assertIn("Tarama #1, satır #1", report)
+        self.assertNotIn("secret.example", report)
