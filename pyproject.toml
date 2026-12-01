@@ -5,7 +5,7 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "mesa-privacy-toolkit"
 dynamic = ["version"]
-description = "Open-source digital footprint OSINT"
+description = "Open-source OSINT toolkit for public-source research, evidence review, and case reporting"
 readme = "README.md"
 requires-python = ">=3.10"
 license = "MIT"

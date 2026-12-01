@@ -4,9 +4,9 @@
 
 **English** · [Türkçe](README.tr.md)
 
-Mesa is an open-source OSINT application for reviewing publicly visible digital
-footprints. The CLI and desktop workspaces present source evidence, scan history,
-and actionable privacy settings for accounts you are authorized to review.
+Mesa is an open-source OSINT toolkit for researching public profiles, websites,
+and news mentions. Use the CLI or desktop app to review findings with their
+sources, compare observations over time, and export case reports.
 
 > Use Mesa within an explicitly authorized scope. See [ETHICS.md](ETHICS.md).
 

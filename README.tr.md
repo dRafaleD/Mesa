@@ -4,9 +4,10 @@
 
 [English](README.md) · **Türkçe**
 
-Mesa, herkese açık kaynaklardaki dijital ayak izini incelemek için geliştirilmiş
-bir OSINT uygulamasıdır. Terminal ve masaüstü arayüzü üzerinden bulguları
-kanıtlarıyla inceler, taramaları karşılaştırır ve rapor oluşturursunuz.
+Mesa, herkese açık profilleri, web sitelerini ve haberlerdeki geçişleri araştırmak
+için geliştirilmiş açık kaynaklı bir OSINT aracıdır. Terminal veya masaüstü
+uygulamasından bulguları kaynaklarıyla inceleyebilir, zaman içindeki değişimleri
+karşılaştırabilir ve vaka raporlarını dışa aktarabilirsiniz.
 
 ## Kurulum
 
