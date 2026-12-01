@@ -47,6 +47,12 @@ Ayrıntılı CLI seçenekleri için `mesa --lang tr --help` kullanın. Masaüst�
 **Araştırma** sekmesinden açık vakaya ait notları, ilişki haritasını ve tarama
 geçmişini açabilirsiniz. `Ctrl+L` hedef alanına, `Ctrl+F` sonuç aramasına odaklanır.
 
+Haber araması, Google News akışından en fazla 30 kayıt işler. Başlığı veya
+normalize edilmiş bağlantısı eşleşen adayları gruplar. Alternatif başlık,
+bağlantı, tarih ve yayıncı bilgileri kanıtta saklanır. Zaman çizelgesi haber
+akışını, makale bağlantısını ve bildirilen yayıncıyı ayrı gösterir. Sonuçlar
+sınırlı kaynak kapsamına sahip, ilgisi doğrulanmamış adaylardır.
+
 ## Kanıtlar ve gizlilik
 
 Aday eşleşmeleri ve doğrulanamayan sonuçları kontrol ederek yorumlayın. Bir

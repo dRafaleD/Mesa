@@ -710,9 +710,11 @@ python main.py --mentions "Python Software Foundation" --report html
 - Organization: at most 30 public outgoing homepage references, including
   catalog profile links. HTTPS root/www redirects are bounded and validated.
   References do not establish ownership, subsidiaries or endorsement.
-- Mentions: up to 30 Google News RSS records, with duplicate grouping and
-  unverified relevance. This public feed does not cover all blogs,
-  forums or news sources. Articles are not crawled.
+- Mentions: up to 30 Google News RSS items. Results group possible duplicates
+  by matching headlines or normalized links. Alternate headlines, links,
+  dates and listed publishers remain available in the evidence record.
+  The timeline shows the feed, article link and listed publisher separately.
+  Groups are unverified candidates and the feed covers a limited set of sources.
 
 Each operation has a finite deadline and download limits. Provider blocks,
 timeouts and invalid responses remain **unknown**, never evidence of absence.
