@@ -13,12 +13,8 @@ PRIORITY_ORDER = ("high", "normal", "low")
 MAX_LOCATIONS = 200
 
 
-def case_queue(case: dict, *, state: str | None = None, priority: str | None = None) -> dict:
+def collect_case_queue(case: dict) -> list[dict]:
     validate_case(case)
-    if state is not None and state not in QUEUE_STATES:
-        raise ValueError(message("Unknown queue state.", "Bilinmeyen kuyruk durumu."))
-    if priority is not None and priority not in PRIORITY_ORDER:
-        raise ValueError(message("Unknown priority.", "Bilinmeyen öncelik."))
     observations, legacy_keys = index_case_observations(case, INTELLIGENCE_KINDS)
     reviews = case.get("reviews", {})
     # Prefer the current key. Where legacy labels changed, prefer the most recently
@@ -34,7 +30,6 @@ def case_queue(case: dict, *, state: str | None = None, priority: str | None = N
             legacy_reviews[candidate] = (rank, review)
 
     entries = []
-    counts = Counter()
     for key, (scan_number, row_number, row) in observations.items():
         review = reviews.get(key)
         if review is None and key in legacy_reviews:
@@ -49,9 +44,6 @@ def case_queue(case: dict, *, state: str | None = None, priority: str | None = N
             queue_priority = review["priority"]
         if queue_state not in QUEUE_STATES:
             continue
-        counts[queue_state] += 1
-        if (state is not None and queue_state != state) or (priority is not None and queue_priority != priority):
-            continue
         entries.append({
             "scan": scan_number, "row": row_number, "state": queue_state, "priority": queue_priority,
             "carried": bool(row.get("retained_from_previous_scan")),
@@ -60,12 +52,30 @@ def case_queue(case: dict, *, state: str | None = None, priority: str | None = N
     entries.sort(key=lambda entry: (
         PRIORITY_ORDER.index(entry["priority"]), QUEUE_STATES.index(entry["state"]), -entry["scan"], entry["row"],
     ))
+    return entries
+
+
+def summarize_case_queue(entries: list[dict], *, state: str | None = None,
+                         priority: str | None = None, include_all: bool = False) -> dict:
+    if state is not None and state not in QUEUE_STATES:
+        raise ValueError(message("Unknown queue state.", "Bilinmeyen kuyruk durumu."))
+    if priority is not None and priority not in PRIORITY_ORDER:
+        raise ValueError(message("Unknown priority.", "Bilinmeyen öncelik."))
+    counts = Counter(entry["state"] for entry in entries)
+    matches = [entry for entry in entries
+               if (state is None or entry["state"] == state) and (priority is None or entry["priority"] == priority)]
+    locations = matches if include_all else matches[:MAX_LOCATIONS]
     return {
         "schema_version": 1, "type": "mesa_case_queue",
         "totals": {key: counts[key] for key in QUEUE_STATES},
-        "matching": len(entries), "locations": entries[:MAX_LOCATIONS],
-        "omitted_locations": max(0, len(entries) - MAX_LOCATIONS),
+        "matching": len(matches), "locations": locations,
+        "omitted_locations": len(matches) - len(locations),
     }
+
+
+def case_queue(case: dict, *, state: str | None = None, priority: str | None = None,
+               include_all: bool = False) -> dict:
+    return summarize_case_queue(collect_case_queue(case), state=state, priority=priority, include_all=include_all)
 
 
 def case_queue_text(result: dict) -> str:
