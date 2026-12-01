@@ -5,9 +5,11 @@ import tempfile
 import unittest
 from contextlib import redirect_stderr, redirect_stdout
 from pathlib import Path
-from unittest.mock import patch
+from unittest.mock import Mock, patch
 
 import main
+from gui.tabs.intelligence import IntelligenceTabMixin
+from utils.language import using_language
 from utils.research import new_case, record_scan, save_case
 
 
@@ -69,3 +71,21 @@ class CaseTimelineCliTests(unittest.TestCase):
                 with redirect_stderr(io.StringIO()), self.assertRaises(SystemExit) as code:
                     main.main(["case-timeline", str(path), *bounds])
                 self.assertEqual(code.exception.code, 2)
+
+    def test_desktop_date_type_filter_hides_other_observations(self):
+        case = new_case()
+        record_scan(case, "mentions", "Example", "standard", [{
+            "status": "possible",
+            "public_metadata": {"records": [
+                {"url": "https://example.org/news", "title": "Published", "date": "2025-01-01T01:00:00+00:00",
+                 "published": "2025-01-01"},
+                {"url": "https://example.org/undated", "title": "Undated"},
+            ]},
+        }])
+        window = Mock(_case=case, timeline_date_filter=Mock())
+        window.timeline_date_filter.get.return_value = "Yayın tarihi"
+        with using_language("tr"):
+            IntelligenceTabMixin._render_case_timeline(window)
+        report = window._set_box.call_args.args[1]
+        self.assertIn("Published", report)
+        self.assertNotIn("Undated", report)

@@ -19,6 +19,16 @@ def mode_labels():
     return {kind: message(english[kind], label) for kind, label in RESEARCH_MODES.items()}
 
 
+def timeline_date_labels():
+    return {
+        'archive': message('Archive capture', 'Arşiv kaydı'),
+        'certificate': message('Certificate record', 'Sertifika kaydı'),
+        'published': message('Publication date', 'Yayın tarihi'),
+        'source': message('Source date', 'Kaynak tarihi'),
+        'collected': message('Collection time', 'Toplama zamanı'),
+    }
+
+
 class IntelligenceTabMixin:
     def setup_intelligence_controls(self, parent):
         row = ctk.CTkFrame(parent, fg_color='transparent')
@@ -56,13 +66,25 @@ class IntelligenceTabMixin:
         finally:
             self.post_ui(self._release_scan_results)
 
+    def setup_timeline_date_filter(self, parent):
+        self.timeline_date_filter = ctk.CTkOptionMenu(
+            parent,
+            values=[message('All date types', 'Tüm tarih türleri'), *timeline_date_labels().values()],
+            width=185, fg_color=CONTROL, button_color=BORDER,
+            command=lambda _: self._render_case_timeline(),
+        )
+        self.timeline_date_filter.pack(anchor='w', pady=(0, 5))
+
     def _render_case_timeline(self):
         from utils.research import case_timeline
         lines = [message('SOURCE TIMELINE', 'KAYNAKLI ZAMAN ÇİZELGESİ'),
                  message('Publication and archive dates are shown separately from collection time. Matches do not establish ownership.', 'Yayın / arşiv tarihi ile toplama zamanı ayrı gösterilir. Eşleşmeler sahiplik kanıtı değildir.'), '']
-        for event in case_timeline(self._case):
-            meaning = {'archive': message('Archive capture', 'Arşiv kaydı'), 'published': message('Publication date', 'Yayın tarihi'), 'certificate': message('Certificate record', 'Sertifika kaydı'),
-                       'source': 'Kaynak tarihi', 'collected': message('Collection time', 'Toplama zamanı')}.get(event['time_kind'], event['time_kind'])
+        labels = timeline_date_labels()
+        filters = self.__dict__.get('timeline_date_filter')
+        selected = filters.get() if filters is not None else None
+        time_kind = next((key for key, label in labels.items() if label == selected), None)
+        for event in case_timeline(self._case, time_kind=time_kind):
+            meaning = labels.get(event['time_kind'], event['time_kind'])
             label = (message("News feed", "Haber akışı") if event.get("source_kind") == "news_feed"
                      else message("Source", "Kaynak"))
             detail = (f"{event['time']} · {meaning} · {event['target']}\n"
@@ -73,5 +95,5 @@ class IntelligenceTabMixin:
             detail += message("  Collected: {checked}\n", "  Toplandı: {checked}\n", checked=event["checked_at"])
             lines.append(detail)
         if len(lines) == 3:
-            lines.append(message('No dated findings yet.', 'Henüz tarihli bir bulgu yok.'))
+            lines.append(message('No observations match this date filter.', 'Bu tarih filtresiyle eşleşen gözlem yok.'))
         self._set_box(self.timeline_box, '\n'.join(lines))

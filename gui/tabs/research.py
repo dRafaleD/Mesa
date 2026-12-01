@@ -116,6 +116,7 @@ class ResearchTabMixin(FindingReviewMixin):
             timeline_actions, text=message("Case review queue", "Vaka inceleme kuyruğu"),
             command=self._show_case_queue, width=155, fg_color=CONTROL,
         ).pack(side="left", padx=(6, 0))
+        self.setup_timeline_date_filter(timeline)
         self.timeline_box = ctk.CTkTextbox(timeline, wrap='word', fg_color=SURFACE)
         self.timeline_box.pack(fill='both', expand=True)
         self._graph = {'nodes': [], 'edges': []}
