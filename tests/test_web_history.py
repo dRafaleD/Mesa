@@ -231,10 +231,46 @@ class WebResearchTests(unittest.IsolatedAsyncioTestCase):
         self.assertFalse(row['public_metadata']['comparison']['content_changed'])
         self.assertEqual(row['public_metadata']['comparison']['removed_links'], [])
 
+    async def test_automatic_selection_uses_widest_same_url_span(self):
+        feed = [HEADER, capture('https://example.com/a'),
+                capture('https://example.com/b', '20100102030405'),
+                capture('https://example.com/a', '20210102030405'),
+                capture('https://example.com/a', '20220102030405'),
+                capture('https://example.com/b', '20230102030405')]
+        requests = []
+
+        def handler(request):
+            requests.append(request)
+            if request.url.path.startswith('/cdx'):
+                return httpx.Response(200, json=feed)
+            return httpx.Response(200, text='<html><title>Archive</title><p>Visible</p></html>')
+
+        async with httpx.AsyncClient(transport=httpx.MockTransport(handler)) as client:
+            index, comparison = await research_history('example.com', client, inspect_pages=True)
+        selection = index['public_metadata']['comparison_selection']
+        self.assertEqual(selection['original_url'], 'https://example.com/b')
+        self.assertEqual(selection['reason'], 'widest_sampled_span')
+        self.assertEqual(comparison['public_metadata']['selected_captures'], selection['capture_urls'])
+        self.assertEqual(len(requests), 3)
+        self.assertTrue(all(request.url.path.endswith('/https://example.com/b') for request in requests[1:]))
+
+    async def test_automatic_comparison_without_pair_does_not_fetch_snapshots(self):
+        requests = []
+
+        def handler(request):
+            requests.append(request)
+            return httpx.Response(200, json=[HEADER, capture(), capture('https://example.com/other')])
+
+        async with httpx.AsyncClient(transport=httpx.MockTransport(handler)) as client:
+            row, = await research_history('example.com', client, inspect_pages=True)
+        self.assertEqual(row['status'], 'found')
+        self.assertEqual(row['public_metadata']['comparison_selection']['reason'], 'no_two_captures_of_same_url')
+        self.assertEqual(len(requests), 1)
+
     async def test_opt_in_keeps_index_if_snapshot_blocked(self):
         def handler(request):
             if request.url.path.startswith('/cdx'):
-                return httpx.Response(200, json=[HEADER, capture()])
+                return httpx.Response(200, json=[HEADER, capture(), capture(stamp='20210102030405')])
             return httpx.Response(429)
         async with httpx.AsyncClient(transport=httpx.MockTransport(handler)) as client:
             rows = await research_history('example.com', client, inspect_pages=True)

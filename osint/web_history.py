@@ -125,6 +125,24 @@ def _history_records(body, domain):
     return records, rejected, len(data) - 1 >= MAX_RECORDS
 
 
+def _archive_selection(captures):
+    groups = {}
+    for capture in captures:
+        groups.setdefault(capture['url'], []).append(capture)
+    pairs = [(entries[0], entries[-1]) for entries in groups.values() if len(entries) >= 2]
+    if not pairs:
+        return {'status': 'unavailable', 'reason': 'no_two_captures_of_same_url', 'capture_urls': []}
+
+    def span(pair):
+        before, after = pair
+        return datetime.fromisoformat(after['timestamp']) - datetime.fromisoformat(before['timestamp'])
+
+    before, after = max(pairs, key=span)
+    return {'status': 'selected', 'reason': 'widest_sampled_span', 'original_url': before['url'],
+            'capture_urls': [before['archive_url'], after['archive_url']],
+            'from': before['timestamp'], 'to': after['timestamp']}
+
+
 async def research_history(domain, client=None, *, inspect_pages=False, on_result=None):
     """Return one archive-index result row; invalid user input raises ValueError."""
     domain = normalize_domain(domain)
@@ -138,31 +156,28 @@ async def research_history(domain, client=None, *, inspect_pages=False, on_resul
             return await research_history(domain, raw, inspect_pages=inspect_pages, on_result=on_result)
     started = asyncio.get_running_loop().time()
     rows = await _collect(row, client, lambda b: _history_records(b, domain))
+    selected = []
+    if inspect_pages and row['status'] == 'found':
+        selection = _archive_selection(row['public_metadata']['records'])
+        row['public_metadata']['comparison_selection'] = selection
+        selected = selection['capture_urls']
     if on_result:
         on_result(row)
-    if inspect_pages and row['status'] == 'found':
-        captures = row['public_metadata']['records']
-        groups = {}
-        for capture in captures:
-            groups.setdefault(capture['url'], []).append(capture)
-        sampled = max(groups.values(), key=len)
-        selected = [sampled[0]['archive_url']]
-        if len(sampled) > 1:
-            selected.append(sampled[-1]['archive_url'])
+    if selected:
         remaining = DEADLINE_SECONDS - (asyncio.get_running_loop().time() - started)
-        if remaining > .05:
-            try:
-                comparisons = await asyncio.wait_for(compare_archived_pages(domain, selected, client), remaining)
-                rows.extend(comparisons)
-                if on_result:
-                    for comparison in comparisons:
-                        on_result(comparison)
-            except asyncio.TimeoutError:
-                failed = _row('Archive comparison', domain, selected[0], 'archive_content')
-                failed['unknown_cause'] = 'timeout'
-                rows.append(failed)
-                if on_result:
-                    on_result(failed)
+        try:
+            if remaining <= .05:
+                raise asyncio.TimeoutError
+            comparisons = await asyncio.wait_for(compare_archived_pages(domain, selected, client), remaining)
+        except asyncio.TimeoutError:
+            failed = _row('Archive comparison', domain, selected[0], 'archive_content')
+            failed['unknown_cause'] = 'timeout'
+            failed['public_metadata']['selected_captures'] = selected
+            comparisons = [failed]
+        rows.extend(comparisons)
+        if on_result:
+            for comparison in comparisons:
+                on_result(comparison)
     return rows
 
 
@@ -251,6 +266,7 @@ async def compare_archived_pages(domain, archive_urls, client=None):
         async with httpx.AsyncClient(timeout=10, follow_redirects=False) as raw:
             return await compare_archived_pages(domain, archive_urls, raw)
     row = _row('Archive comparison', domain, targets[0][2], 'archive_content')
+    row['public_metadata']['selected_captures'] = [target[2] for target in targets]
     row['public_metadata']['limitations'] = ('Two sampled archived pages only; normalized visible text and links may include archive artifacts. '
         'Differences do not establish publication dates, ownership, or live-site deletion.')
     async def inspect(target):
