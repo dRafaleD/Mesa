@@ -108,6 +108,21 @@ class WebResearchTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(len(records[0]['related_urls']), 2)
         json.dumps(row)
 
+    async def test_mentions_merge_bridged_groups_and_keep_feed_order(self):
+        payload = rss(
+            item('First headline', 'https://news.example.com/first')
+            + item('Second headline', 'https://other.example.com/second', 'Thu, 02 Jan 2020 12:00:00 GMT')
+            + item('First headline', 'https://other.example.com/second', 'Fri, 03 Jan 2020 12:00:00 GMT')
+        )
+        row, _ = await self.run_request(research_mentions, 'Example', payload)
+        record, = row['public_metadata']['records']
+        self.assertEqual(record['title'], 'First headline')
+        self.assertEqual(record['duplicate_count'], 2)
+        self.assertEqual(record['related_urls'], ['https://other.example.com/second'])
+        self.assertEqual([entry['published'] for entry in record['alternate_records']],
+                         ['2020-01-02T12:00:00+00:00', '2020-01-03T12:00:00+00:00'])
+        self.assertEqual(record['alternate_records'][0]['source'], 'Example News')
+
     async def test_mentions_empty_and_invalid(self):
         row, _ = await self.run_request(research_mentions, 'Example', rss())
         self.assertEqual(row['status'], 'not_found')

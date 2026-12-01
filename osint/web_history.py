@@ -326,8 +326,8 @@ def _mention_records(body):
     if root.tag != 'rss' or channel is None or not (channel.findtext('title') or '').strip():
         raise ValueError('Unexpected RSS response')
     items = channel.findall('item')
-    records, rejected = [], 0
-    for item in items[:MAX_RECORDS]:
+    groups, rejected = [], 0
+    for position, item in enumerate(items[:MAX_RECORDS]):
         title = ' '.join((item.findtext('title') or '').split())[:1000]
         url = public_url(item.findtext('link'))
         if not title or not url:
@@ -349,20 +349,31 @@ def _mention_records(body):
         if not title_key:
             rejected += 1
             continue
-        duplicate = next((r for r in records if title_key in r['_titles'] or link_key in r['_links']), None)
-        if duplicate is not None:
-            duplicate['duplicate_count'] += 1
-            duplicate['_titles'].add(title_key)
-            duplicate['_links'].add(link_key)
-            if url not in duplicate['related_urls']:
-                duplicate['related_urls'].append(url)
+        entry = {'title': title, 'url': url, 'published': published,
+                 'source': source_name, 'source_url': source_url}
+        matched = [group for group in groups
+                   if title_key in group['titles'] or link_key in group['links']]
+        if not matched:
+            groups.append({'titles': {title_key}, 'links': {link_key}, 'entries': {position: entry}})
             continue
-        records.append({'title': title, 'url': url, 'published': published, 'source': source_name,
-                        'source_url': source_url, 'relevance': 'unverified', 'duplicate_count': 0,
-                        'related_urls': [], '_titles': {title_key}, '_links': {link_key}})
-    for record in records:
-        record.pop('_titles')
-        record.pop('_links')
+        first, *others = matched
+        first['titles'].add(title_key)
+        first['links'].add(link_key)
+        first['entries'][position] = entry
+        for group in others:
+            first['titles'].update(group['titles'])
+            first['links'].update(group['links'])
+            first['entries'].update(group['entries'])
+            groups.remove(group)
+
+    records = []
+    for group in groups:
+        positions = sorted(group['entries'])
+        primary, *alternates = [group['entries'][position] for position in positions]
+        related = list(dict.fromkeys(entry['url'] for entry in alternates if entry['url'] != primary['url']))
+        records.append({**primary, 'relevance': 'unverified',
+                        'duplicate_count': len(alternates), 'related_urls': related,
+                        'alternate_records': alternates})
     return records, rejected, len(items) >= MAX_RECORDS
 
 
