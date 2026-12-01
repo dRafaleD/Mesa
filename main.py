@@ -624,13 +624,11 @@ def _run_case_queue(arguments) -> int:
 
 
 def _run_case_timeline(arguments) -> int:
-    import csv
-    import json
     from datetime import date
     from pathlib import Path
 
-    from utils.finding_reviews import safe_csv_cell
     from utils.research import TIMELINE_TIME_KINDS, case_timeline, load_case
+    from utils.timeline_export import timeline_csv, timeline_json
 
     def utc_day(value):
         try:
@@ -668,15 +666,7 @@ def _run_case_timeline(arguments) -> int:
                                from_date=args.from_date, to_date=args.to_date)
     except (OSError, TypeError, ValueError) as exc:
         parser.error(str(exc))
-    if args.csv:
-        fields = ("time", "time_kind", "kind", "target", "title", "url",
-                  "source_url", "source_kind", "publisher_url", "checked_at")
-        writer = csv.writer(sys.stdout, lineterminator="\n")
-        writer.writerow(fields)
-        for event in events:
-            writer.writerow([safe_csv_cell(event.get(field, "")) for field in fields])
-    else:
-        print(json.dumps({"schema_version": 1, "type": "mesa_case_timeline", "events": events}, indent=2))
+    sys.stdout.write(timeline_csv(events) if args.csv else timeline_json(events))
     return 0
 
 
