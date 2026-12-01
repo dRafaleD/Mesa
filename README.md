@@ -575,7 +575,8 @@ CSV includes every match without the 200-location display limit.
 ## Export the case timeline
 
 Use the date-type menu in **Investigation → Timeline** to narrow the view.
-For export, use the equivalent date-type filter or inclusive UTC date bounds.
+**Export CSV** and **Export JSON** save the events currently displayed. For
+terminal exports, use the same date-type filter or inclusive UTC date bounds.
 
 ```bash
 mesa case-timeline case.mesa.json --json

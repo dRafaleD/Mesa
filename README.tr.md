@@ -216,7 +216,9 @@ CSV, 200 konumluk gösterim sınırından bağımsız olarak tüm eşleşmeleri 
 ## Vaka zaman çizelgesini dışa aktarma
 
 **Araştırma → Zaman çizelgesi** bölümünde tarih türü menüsüyle görünümü
-filtreleyin. Terminalde tarih türü ve UTC tarih aralığı kullanılabilir.
+filtreleyin. **CSV dışa aktar** ve **JSON dışa aktar** düğmeleri ekranda
+listelenen olayları kaydeder. Terminalde tarih türü ve UTC tarih aralığı
+kullanılabilir.
 Başlangıç ve bitiş günleri aralığa dahildir.
 
 ```bash
