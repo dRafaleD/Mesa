@@ -4,9 +4,13 @@ from utils.language import message
 from utils.branding import BORDER, CONTROL, HOVER, MUTED
 """Public-source research controls, using the existing results and case workspace."""
 import asyncio
+from pathlib import Path
+from tkinter import filedialog, messagebox
 
 from gui.widgets.common import ctk
 from osint.intelligence import RESEARCH_MODES, normalize_target, research_public
+from utils.atomic_write import write_atomic
+from utils.timeline_export import timeline_csv, timeline_json
 
 
 def mode_labels():
@@ -67,13 +71,44 @@ class IntelligenceTabMixin:
             self.post_ui(self._release_scan_results)
 
     def setup_timeline_date_filter(self, parent):
+        toolbar = ctk.CTkFrame(parent, fg_color='transparent')
+        toolbar.pack(fill='x', pady=(0, 5))
         self.timeline_date_filter = ctk.CTkOptionMenu(
-            parent,
+            toolbar,
             values=[message('All date types', 'Tüm tarih türleri'), *timeline_date_labels().values()],
             width=185, fg_color=CONTROL, button_color=BORDER,
             command=lambda _: self._render_case_timeline(),
         )
-        self.timeline_date_filter.pack(anchor='w', pady=(0, 5))
+        self.timeline_date_filter.pack(side='left')
+        for file_format in ('csv', 'json'):
+            ctk.CTkButton(
+                toolbar, text=message('Export {format}', '{format} dışa aktar', format=file_format.upper()),
+                width=130, fg_color=CONTROL,
+                command=lambda selected=file_format: self._export_visible_timeline(selected),
+            ).pack(side='right', padx=(5, 0))
+
+    def _export_visible_timeline(self, file_format):
+        title = message('Export timeline', 'Zaman çizelgesini dışa aktar')
+        extension = '.' + file_format
+        selected = filedialog.asksaveasfilename(
+            parent=self, title=title, defaultextension=extension,
+            initialfile='mesa-timeline' + extension,
+            filetypes=[(file_format.upper(), '*' + extension)],
+        )
+        if not selected:
+            return
+        path = Path(selected)
+        try:
+            if self._case_path and path.resolve() == Path(self._case_path).resolve():
+                raise ValueError(message('Choose a file other than the open case.',
+                                         'Açık vaka dosyasından farklı bir dosya seçin.'))
+            encode = timeline_csv if file_format == 'csv' else timeline_json
+            write_atomic(path, encode(self._visible_timeline_events).encode('utf-8'))
+        except (OSError, RuntimeError, ValueError) as exc:
+            messagebox.showerror(title, str(exc), parent=self)
+            return
+        messagebox.showinfo(title, message('Timeline saved to {path}', 'Zaman çizelgesi kaydedildi · {path}', path=path),
+                            parent=self)
 
     def _render_case_timeline(self):
         from utils.research import case_timeline
@@ -83,7 +118,8 @@ class IntelligenceTabMixin:
         filters = self.__dict__.get('timeline_date_filter')
         selected = filters.get() if filters is not None else None
         time_kind = next((key for key, label in labels.items() if label == selected), None)
-        for event in case_timeline(self._case, time_kind=time_kind):
+        self._visible_timeline_events = case_timeline(self._case, time_kind=time_kind)
+        for event in self._visible_timeline_events:
             meaning = labels.get(event['time_kind'], event['time_kind'])
             label = (message("News feed", "Haber akışı") if event.get("source_kind") == "news_feed"
                      else message("Source", "Kaynak"))

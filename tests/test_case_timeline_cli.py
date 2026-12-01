@@ -89,3 +89,36 @@ class CaseTimelineCliTests(unittest.TestCase):
         report = window._set_box.call_args.args[1]
         self.assertIn("Published", report)
         self.assertNotIn("Undated", report)
+
+    def test_desktop_export_matches_cli_and_preserves_open_case(self):
+        case = new_case()
+        record_scan(case, "mentions", "Example", "standard", [{
+            "status": "possible",
+            "public_metadata": {"records": [
+                {"url": "https://example.org/news", "title": "İstanbul", "published": "2025-01-01"},
+                {"url": "https://example.org/undated", "title": "Undated"},
+            ]},
+        }])
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder, "case.mesa.json")
+            save_case(path, case)
+            original = path.read_bytes()
+            window = Mock(_case=case, _case_path=path, timeline_date_filter=Mock())
+            window.timeline_date_filter.get.return_value = "Yayın tarihi"
+            with (using_language("tr"),
+                  patch("gui.tabs.intelligence.filedialog.asksaveasfilename") as save_dialog,
+                  patch("gui.tabs.intelligence.messagebox.showinfo"),
+                  patch("gui.tabs.intelligence.messagebox.showerror") as error):
+                IntelligenceTabMixin._render_case_timeline(window)
+                for file_format in ("csv", "json"):
+                    destination = Path(folder, "timeline." + file_format)
+                    save_dialog.return_value = str(destination)
+                    IntelligenceTabMixin._export_visible_timeline(window, file_format)
+                    with redirect_stdout(io.StringIO()) as out, self.assertRaises(SystemExit) as code:
+                        main.main(["case-timeline", str(path), "--time-kind", "published", "--" + file_format])
+                    self.assertEqual(code.exception.code, 0)
+                    self.assertEqual(destination.read_bytes(), out.getvalue().encode("utf-8"))
+                save_dialog.return_value = str(path)
+                IntelligenceTabMixin._export_visible_timeline(window, "json")
+                error.assert_called_once()
+                self.assertEqual(path.read_bytes(), original)
