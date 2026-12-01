@@ -47,6 +47,12 @@ Ayrıntılı CLI seçenekleri için `mesa --lang tr --help` kullanın. Masaüst�
 **Araştırma** sekmesinden açık vakaya ait notları, ilişki haritasını ve tarama
 geçmişini açabilirsiniz. `Ctrl+L` hedef alanına, `Ctrl+F` sonuç aramasına odaklanır.
 
+Web arşivi araması, en fazla 30 kayıttan aynı adrese ait zaman aralığı en
+geniş iki kaydı seçer. Karşılaştırılabilir çift yoksa arşiv dizini gösterilir.
+Her sayfadan en fazla 200 farklı genel bağlantı saklanır. Bağlantı kapsamı
+kısmi olduğunda bir fark, ancak karşı taraftaki bağlantılar ayrıştırıcının
+kapsamı içinde eksiksizse gösterilir.
+
 Haber araması, Google News akışından en fazla 30 kayıt işler. Başlığı veya
 normalize edilmiş bağlantısı eşleşen adayları gruplar. Alternatif başlık,
 bağlantı, tarih ve yayıncı bilgileri kanıtta saklanır. Zaman çizelgesi haber

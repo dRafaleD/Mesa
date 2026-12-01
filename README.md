@@ -701,9 +701,12 @@ python main.py --organization python.org
 python main.py --mentions "Python Software Foundation" --report html
 ```
 
-- History: up to 30 Wayback CDX records and up to two sampled captures of the
-  same page, with titles, public links and text/link differences when accessible.
-  Samples do not represent the full history or necessarily the latest capture.
+- History: up to 30 Wayback CDX records. For a content comparison, Mesa chooses
+  the two captures of the same URL with the widest time span in that sample.
+  With no comparable pair, the index is still displayed. Each snapshot retains
+  up to 200 distinct public links. Partial link coverage is flagged and a change
+  is shown only when the opposite snapshot has complete link coverage within
+  the parser's scope. The sample represents a bounded portion of archive history.
 - Brand: up to 30 passive certificate names containing the brand label/token.
   These are **unverified candidates**, not confirmed impersonators; this is not
   exhaustive typo/homoglyph detection. Candidate sites are not visited.
