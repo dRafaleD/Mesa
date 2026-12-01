@@ -1,3 +1,4 @@
+import csv
 import io
 import json
 import tempfile
@@ -5,7 +6,7 @@ import unittest
 from contextlib import redirect_stdout
 from copy import deepcopy
 from pathlib import Path
-from unittest.mock import Mock
+from unittest.mock import Mock, patch
 
 import main
 from gui.tabs.research import ResearchTabMixin
@@ -64,3 +65,23 @@ class CaseQueueTests(unittest.TestCase):
         window.research_tabs.set.assert_called_once_with("Bulgu inceleme")
         window.review_tree.selection_set.assert_called_once_with("0")
         window.review_tree.see.assert_called_once_with("0")
+
+    def test_cli_csv_is_filtered_and_includes_rows_beyond_display_cap(self):
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder, "case.mesa.json")
+            save_case(path, self.case)
+            with (patch("utils.case_queue.MAX_LOCATIONS", 1),
+                  redirect_stdout(io.StringIO()) as out,
+                  self.assertRaises(SystemExit) as code):
+                main.main(["case-queue", str(path), "--csv"])
+            self.assertEqual(code.exception.code, 0)
+            rows = list(csv.DictReader(io.StringIO(out.getvalue())))
+            self.assertEqual([row["state"] for row in rows], ["stale", "new", "uncertain"])
+            self.assertEqual(rows[0], {"scan": "2", "row": "1", "state": "stale", "priority": "high", "carried": "false"})
+            self.assertNotIn("PRIVATE", out.getvalue())
+
+    def test_queue_filters_before_applying_display_limit(self):
+        with patch("utils.case_queue.MAX_LOCATIONS", 1):
+            rows = case_queue(self.case, state="uncertain")["locations"]
+        self.assertEqual(len(rows), 1)
+        self.assertEqual(rows[0]["state"], "uncertain")

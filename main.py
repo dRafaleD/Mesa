@@ -584,6 +584,7 @@ def _run_case_scans(arguments) -> int:
 
 
 def _run_case_queue(arguments) -> int:
+    import csv
     import json
     from pathlib import Path
 
@@ -598,16 +599,24 @@ def _run_case_queue(arguments) -> int:
     parser.add_argument("case", type=Path, help=message("Saved case file", "Kayıtlı vaka dosyası"))
     parser.add_argument("--state", choices=QUEUE_STATES, help=message("Filter by review state", "İnceleme durumuna göre filtrele"))
     parser.add_argument("--priority", choices=PRIORITY_ORDER, help=message("Filter by priority", "Önceliğe göre filtrele"))
-    parser.add_argument("--json", action="store_true", help=message("Print JSON", "JSON yazdır"))
+    output = parser.add_mutually_exclusive_group()
+    output.add_argument("--json", action="store_true", help=message("Print JSON", "JSON yazdır"))
+    output.add_argument("--csv", action="store_true", help=message("Print all matching rows as CSV", "Tüm eşleşen satırları CSV olarak yazdır"))
     args = parser.parse_args(arguments)
     try:
         if not args.case.is_file():
             raise ValueError(message("Choose a readable case file.", "Okunabilir bir vaka dosyası seçin."))
-        result = case_queue(load_case(args.case), state=args.state, priority=args.priority)
+        result = case_queue(load_case(args.case), state=args.state, priority=args.priority, include_all=args.csv)
     except (OSError, TypeError, ValueError) as exc:
         parser.error(str(exc))
     if args.json:
         print(json.dumps(result, indent=2))
+    elif args.csv:
+        fields = ("scan", "row", "state", "priority", "carried")
+        writer = csv.DictWriter(sys.stdout, fieldnames=fields, lineterminator="\n")
+        writer.writeheader()
+        for entry in result["locations"]:
+            writer.writerow({**entry, "carried": str(entry["carried"]).lower()})
     else:
         console.print(case_queue_text(result), markup=False)
     return 0
