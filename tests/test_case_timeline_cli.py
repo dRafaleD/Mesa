@@ -11,6 +11,7 @@ import main
 from gui.tabs.intelligence import IntelligenceTabMixin
 from utils.language import using_language
 from utils.research import new_case, record_scan, save_case
+from utils.timeline_export import timeline_csv
 
 
 class CaseTimelineCliTests(unittest.TestCase):
@@ -122,3 +123,9 @@ class CaseTimelineCliTests(unittest.TestCase):
                 IntelligenceTabMixin._export_visible_timeline(window, "json")
                 error.assert_called_once()
                 self.assertEqual(path.read_bytes(), original)
+
+    def test_csv_preserves_embedded_carriage_return_within_one_cell(self):
+        exported = timeline_csv([{"title": "First line\rSecond line", "time_kind": "published"}])
+        row, = csv.DictReader(io.StringIO(exported, newline=""))
+        self.assertEqual(row["title"], "First line\rSecond line")
+        self.assertEqual(row["time_kind"], "published")

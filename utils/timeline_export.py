@@ -13,7 +13,8 @@ CSV_FIELDS = ("time", "time_kind", "kind", "target", "title", "url",
 
 def timeline_csv(events: list[dict]) -> str:
     output = StringIO(newline="")
-    writer = csv.writer(output, lineterminator="\n")
+    # Quote cells that contain carriage returns, even with LF record separators.
+    writer = csv.writer(output, lineterminator="\n", quoting=csv.QUOTE_ALL)
     writer.writerow(CSV_FIELDS)
     for event in events:
         writer.writerow([safe_csv_cell(event.get(field, "")) for field in CSV_FIELDS])
