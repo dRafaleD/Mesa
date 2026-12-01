@@ -2,7 +2,7 @@
 
 from datetime import datetime
 
-from utils.finding_reviews import evidence_fingerprint, finding_id
+from utils.finding_reviews import evidence_fingerprint, index_case_observations
 from utils.language import message
 from utils.research import INTELLIGENCE_KINDS, validate_case
 
@@ -19,9 +19,7 @@ def check_case(case: dict) -> dict:
     validate_case(case)
     scans = case["scans"]
     reviews = case.get("reviews", {})
-    latest = {}
-    carried = {}
-    legacy_keys: dict[str, set[str]] = {}
+    latest, legacy_keys = index_case_observations(case, INTELLIGENCE_KINDS)
     malformed_timestamps = 0
     stopped = 0
     row_count = 0
@@ -35,20 +33,6 @@ def check_case(case: dict) -> dict:
             }
         stopped += int(scan["stopped"])
         row_count += len(scan["rows"])
-        for row in scan["rows"]:
-            key = finding_id(scan, row)
-            if row.get("retained_from_previous_scan"):
-                carried[key] = (index, row)
-            else:
-                latest[key] = (index, row)
-            if reviews and scan["kind"] in INTELLIGENCE_KINDS:
-                legacy_key = finding_id(scan, row, legacy=True)
-                if legacy_key in reviews:
-                    legacy_keys.setdefault(legacy_key, set()).add(key)
-
-    # A resumed scan can carry rows without observing them again. Keep their
-    # evidence usable for older files even when the original scan is absent.
-    latest = {**carried, **latest}
     counts = {"current": 0, "stale": 0, "unmatched": 0, "ambiguous": 0, "superseded": 0}
     for key, review in reviews.items():
         if key in latest:
@@ -65,7 +49,7 @@ def check_case(case: dict) -> dict:
             if matched in reviews:
                 counts["superseded"] += 1
                 continue
-        index, row = latest[matched]
+        index, _, row = latest[matched]
         stale = review["evidence_fingerprint"] != evidence_fingerprint(row)
         counts["stale" if stale else "current"] += 1
         if stale:

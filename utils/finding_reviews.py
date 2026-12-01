@@ -40,6 +40,22 @@ def finding_id(scan, result, *, legacy=False):
     return hashlib.sha256(json.dumps(identity, ensure_ascii=False).encode('utf-8')).hexdigest()
 
 
+def index_case_observations(case, legacy_kinds):
+    """Index row locations, preferring fresh observations over retained copies."""
+    latest, carried, legacy_keys = {}, {}, {}
+    reviews = case.get("reviews", {})
+    for scan_number, scan in enumerate(case["scans"], start=1):
+        for row_number, row in enumerate(scan["rows"], start=1):
+            key = finding_id(scan, row)
+            index = carried if row.get("retained_from_previous_scan") else latest
+            index[key] = (scan_number, row_number, row)
+            if reviews and scan["kind"] in legacy_kinds:
+                legacy_key = finding_id(scan, row, legacy=True)
+                if legacy_key in reviews:
+                    legacy_keys.setdefault(legacy_key, set()).add(key)
+    return {**carried, **latest}, legacy_keys
+
+
 def evidence_fingerprint(result):
     """Ignore check timestamps while detecting changes to actual source evidence."""
     fields = ('status', 'found', 'url', 'queried_username', 'unknown_cause', 'diagnostic_cause', 'public_metadata', 'field_sources', 'detector_used')
