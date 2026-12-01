@@ -3,8 +3,9 @@ import io
 import json
 import tempfile
 import unittest
-from contextlib import redirect_stdout
+from contextlib import redirect_stderr, redirect_stdout
 from pathlib import Path
+from unittest.mock import patch
 
 import main
 from utils.research import new_case, record_scan, save_case
@@ -41,3 +42,30 @@ class CaseTimelineCliTests(unittest.TestCase):
             self.assertEqual(csv_rows[1]["target"], "'@Example")
             self.assertEqual(csv_rows[1]["source_kind"], "news_feed")
             self.assertEqual(path.read_bytes(), original)
+
+    def test_date_and_date_type_filters_apply_before_event_cap(self):
+        case = new_case()
+        record_scan(case, "mentions", "Example", "standard", [{
+            "status": "possible",
+            "public_metadata": {"records": [
+                {"url": "https://example.org/earlier", "published": "2025-01-01"},
+                {"url": "https://example.org/undated"},
+                {"url": "https://example.org/match", "published": "2025-01-03T01:00:00+03:00"},
+            ]},
+        }])
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder, "case.mesa.json")
+            save_case(path, case)
+            with (patch("utils.research.MAX_TIMELINE_EVENTS", 1),
+                  redirect_stdout(io.StringIO()) as out,
+                  self.assertRaises(SystemExit) as code):
+                main.main(["case-timeline", str(path), "--time-kind", "published",
+                           "--from", "2025-01-02", "--to", "2025-01-02"])
+            self.assertEqual(code.exception.code, 0)
+            event, = json.loads(out.getvalue())["events"]
+            self.assertEqual(event["url"], "https://example.org/match")
+
+            for bounds in (["--from", "2025-02-30"], ["--from", "2025-01-02", "--to", "2025-01-01"]):
+                with redirect_stderr(io.StringIO()), self.assertRaises(SystemExit) as code:
+                    main.main(["case-timeline", str(path), *bounds])
+                self.assertEqual(code.exception.code, 2)

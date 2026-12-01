@@ -626,10 +626,21 @@ def _run_case_queue(arguments) -> int:
 def _run_case_timeline(arguments) -> int:
     import csv
     import json
+    from datetime import date
     from pathlib import Path
 
     from utils.finding_reviews import safe_csv_cell
-    from utils.research import case_timeline, load_case
+    from utils.research import TIMELINE_TIME_KINDS, case_timeline, load_case
+
+    def utc_day(value):
+        try:
+            parsed = date.fromisoformat(value)
+            if parsed.isoformat() != value:
+                raise ValueError(value)
+        except ValueError as exc:
+            raise argparse.ArgumentTypeError(message("Use a date in YYYY-MM-DD format.",
+                                                     "YYYY-AA-GG biçiminde tarih girin.")) from exc
+        return parsed
 
     parser = argparse.ArgumentParser(
         prog="mesa case-timeline",
@@ -637,14 +648,24 @@ def _run_case_timeline(arguments) -> int:
         allow_abbrev=False,
     )
     parser.add_argument("case", type=Path, help=message("Saved case file", "Kayıtlı vaka dosyası"))
+    parser.add_argument("--time-kind", choices=TIMELINE_TIME_KINDS,
+                        help=message("Filter by the meaning of the event date", "Olay tarihinin türüne göre filtrele"))
+    parser.add_argument("--from", dest="from_date", type=utc_day, metavar="YYYY-MM-DD",
+                        help=message("First UTC day, inclusive", "İlk UTC günü, dahil"))
+    parser.add_argument("--to", dest="to_date", type=utc_day, metavar="YYYY-MM-DD",
+                        help=message("Last UTC day, inclusive", "Son UTC günü, dahil"))
     output = parser.add_mutually_exclusive_group()
     output.add_argument("--json", action="store_true", help=message("Print JSON (default)", "JSON yazdır (varsayılan)"))
     output.add_argument("--csv", action="store_true", help=message("Print CSV", "CSV yazdır"))
     args = parser.parse_args(arguments)
+    if args.from_date is not None and args.to_date is not None and args.from_date > args.to_date:
+        parser.error(message("Start date must be on or before the end date.",
+                             "Başlangıç tarihi bitiş tarihinden sonra olamaz."))
     try:
         if not args.case.is_file():
             raise ValueError(message("Choose a readable case file.", "Okunabilir bir vaka dosyası seçin."))
-        events = case_timeline(load_case(args.case))
+        events = case_timeline(load_case(args.case), time_kind=args.time_kind,
+                               from_date=args.from_date, to_date=args.to_date)
     except (OSError, TypeError, ValueError) as exc:
         parser.error(str(exc))
     if args.csv:
