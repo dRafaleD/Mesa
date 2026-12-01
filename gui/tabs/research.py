@@ -8,15 +8,17 @@ import hashlib
 import math
 from pathlib import Path
 import tkinter as tk
-from tkinter import filedialog, messagebox, simpledialog
+from tkinter import filedialog, messagebox, simpledialog, ttk
 
 from gui.widgets.common import ctk
-from gui.widgets.reviews import FindingReviewMixin
+from gui.widgets.reviews import FindingReviewMixin, review_label
 from utils.asset_inventory import compare_inventory_files, inventory_text
 from utils.case_check import case_check_text, check_case
 from utils.case_compare import case_comparison_text, compare_case_scans
 from utils.case_find import case_search_text, find_in_cases
 from utils.case_integrity import case_fingerprint_text, fingerprint_case
+from utils.case_queue import case_queue
+from utils.finding_reviews import PRIORITIES, VIEW_STATES
 from utils.case_scan_index import case_scan_index, case_scan_index_text
 from utils.case_sources import case_sources, case_sources_text
 from utils.research import new_case, load_case, save_case, record_scan, graph_for_scan, result_key
@@ -110,6 +112,10 @@ class ResearchTabMixin(FindingReviewMixin):
             timeline_actions, text=message("Scan index", "Tarama dizini"),
             command=self._show_case_scan_index, width=125, fg_color=CONTROL,
         ).pack(side="left", padx=(6, 0))
+        ctk.CTkButton(
+            timeline_actions, text=message("Case review queue", "Vaka inceleme kuyruğu"),
+            command=self._show_case_queue, width=155, fg_color=CONTROL,
+        ).pack(side="left", padx=(6, 0))
         self.timeline_box = ctk.CTkTextbox(timeline, wrap='word', fg_color=SURFACE)
         self.timeline_box.pack(fill='both', expand=True)
         self._graph = {'nodes': [], 'edges': []}
@@ -186,6 +192,66 @@ class ResearchTabMixin(FindingReviewMixin):
             messagebox.showerror(title, str(exc), parent=self)
             return
         self._show_document(title, case_check_text(result))
+
+    def _show_case_queue(self):
+        title = message("Case review queue", "Vaka inceleme kuyruğu")
+        case = self._case
+        try:
+            result = case_queue(case)
+        except (TypeError, ValueError) as exc:
+            messagebox.showerror(title, str(exc), parent=self)
+            return
+        locations = result["locations"]
+        if not locations:
+            messagebox.showinfo(title, message("No findings waiting for review.", "İnceleme bekleyen bulgu yok."), parent=self)
+            return
+        window = ctk.CTkToplevel(self)
+        window.title(title)
+        window.geometry("650x420")
+        window.transient(self)
+        table = ttk.Treeview(window, columns=("scan", "row", "state", "priority"), show="headings",
+                             selectmode="browse", style="Mesa.Treeview")
+        for key, label, width in (
+            ("scan", message("Scan", "Tarama"), 70), ("row", message("Row", "Satır"), 70),
+            ("state", message("Review", "İnceleme"), 245), ("priority", message("Priority", "Öncelik"), 120),
+        ):
+            table.heading(key, text=label)
+            table.column(key, width=width)
+        for index, entry in enumerate(locations):
+            table.insert("", "end", iid=str(index), values=(
+                entry["scan"], entry["row"], review_label(VIEW_STATES[entry["state"]]),
+                review_label(PRIORITIES[entry["priority"]]),
+            ))
+        scrollbar = ctk.CTkScrollbar(window, command=table.yview)
+        table.configure(yscrollcommand=scrollbar.set)
+        scrollbar.pack(side="right", fill="y", pady=10)
+        table.pack(fill="both", expand=True, padx=10, pady=10)
+        summary = message("{shown} / {total} findings", "{shown} / {total} bulgu",
+                          shown=len(locations), total=result["matching"])
+        ctk.CTkLabel(window, text=summary).pack()
+
+        def jump(_event=None):
+            selected = table.selection()
+            if selected and case is self._case:
+                entry = locations[int(selected[0])]
+                self._go_to_case_review(entry["scan"], entry["row"])
+                window.destroy()
+
+        table.bind("<Double-1>", jump)
+        table.bind("<Return>", jump)
+        ctk.CTkButton(window, text=message("Go to finding", "Bulguya git"), command=jump).pack(pady=(3, 10))
+
+    def _go_to_case_review(self, scan_number, row_number):
+        self.case_scan_menu.set(list(self._case_scan_labels)[scan_number - 1])
+        self.review_search.delete(0, "end")
+        self.review_state_filter.set(message("All reviews", "Tüm incelemeler"))
+        self.review_priority_filter.set(message("All priorities", "Tüm öncelikler"))
+        self._render_case_scan()
+        self.research_tabs.set(message("Finding review", "Bulgu inceleme"))
+        item = str(row_number - 1)
+        self.review_tree.selection_set(item)
+        self.review_tree.focus(item)
+        self.review_tree.see(item)
 
     def _show_case_scan_index(self):
         title = message("Scan index", "Tarama dizini")

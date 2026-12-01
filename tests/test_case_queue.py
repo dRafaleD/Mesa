@@ -5,8 +5,11 @@ import unittest
 from contextlib import redirect_stdout
 from copy import deepcopy
 from pathlib import Path
+from unittest.mock import Mock
 
 import main
+from gui.tabs.research import ResearchTabMixin
+from utils.language import using_language
 from utils.case_queue import case_queue
 from utils.finding_reviews import set_review
 from utils.research import new_case, record_scan, save_case
@@ -50,3 +53,14 @@ class CaseQueueTests(unittest.TestCase):
                 {"scan": 2, "row": 1, "state": "stale", "priority": "high", "carried": False},
             ])
             self.assertNotIn("PRIVATE", out.getvalue())
+
+    def test_desktop_jump_clears_filters_and_selects_original_row(self):
+        window = Mock(_case_scan_labels={"scan one": None, "scan two": None})
+        with using_language("tr"):
+            ResearchTabMixin._go_to_case_review(window, 2, 1)
+        window.case_scan_menu.set.assert_called_once_with("scan two")
+        window.review_search.delete.assert_called_once_with(0, "end")
+        window.review_state_filter.set.assert_called_once_with("Tüm incelemeler")
+        window.research_tabs.set.assert_called_once_with("Bulgu inceleme")
+        window.review_tree.selection_set.assert_called_once_with("0")
+        window.review_tree.see.assert_called_once_with("0")

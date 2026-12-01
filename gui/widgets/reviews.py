@@ -125,10 +125,10 @@ class FindingReviewMixin:
         win.grid_rowconfigure(2, weight=1)
         name = row.get('platform') or row.get('service') or 'Bulgu'
         ctk.CTkLabel(win, text=f'{name} · Tarama sonucu: {result_row(row)["group"]}', anchor='w', font=ctk.CTkFont(size=16, weight='bold')).grid(row=0, column=0, sticky='ew', padx=18, pady=(14, 4))
-        message = message('The review note leaves the scan result intact. Apply the note and save the investigation to store it.', 'İnceleme notu tarama sonucunu değiştirmez. Uyguladıktan sonra araştırmayı Kaydet ile dosyaya yazın.')
+        notice = message('The review note leaves the scan result intact. Apply the note and save the investigation to store it.', 'İnceleme notu tarama sonucunu değiştirmez. Uyguladıktan sonra araştırmayı Kaydet ile dosyaya yazın.')
         if review['stale']:
-            message = message('Evidence has changed since the review. The notes were kept and can be reapplied after review.', 'Kanıt inceleme yapılan sürümden farklı; notlar korundu. Bu sürümü inceleyip yeniden uygulayabilirsiniz.')
-        ctk.CTkLabel(win, text=message, wraplength=665, anchor='w', justify='left', text_color='#f2bd70' if review['stale'] else MUTED).grid(row=1, column=0, sticky='ew', padx=18, pady=(0, 8))
+            notice = message('Evidence has changed since the review. The notes were kept and can be reapplied after review.', 'Kanıt inceleme yapılan sürümden farklı; notlar korundu. Bu sürümü inceleyip yeniden uygulayabilirsiniz.')
+        ctk.CTkLabel(win, text=notice, wraplength=665, anchor='w', justify='left', text_color='#f2bd70' if review['stale'] else MUTED).grid(row=1, column=0, sticky='ew', padx=18, pady=(0, 8))
         tabs = ctk.CTkTabview(win)
         tabs.grid(row=2, column=0, sticky='nsew', padx=18)
         for label in (message('Note', 'Not'), message('Source evidence', 'Kaynak kanıtı')):
