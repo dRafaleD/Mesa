@@ -319,6 +319,7 @@ def case_timeline(case):
         for row in scan.get('rows', [])[:2000]:
             if scan.get('kind') in INTELLIGENCE_KINDS and str(row.get('status', '')).lower() not in ('found', 'possible'):
                 continue
+            carried = bool(row.get('retained_from_previous_scan'))
             source = public_url(row.get('url'))
             for record in _intelligence_records(row, scan['kind']):
                 if not isinstance(record, dict):
@@ -334,14 +335,14 @@ def case_timeline(case):
                     if time:
                         time_kind = meaning
                         break
-                if not time:
+                if not time and not carried:
                     time, time_kind = collected, 'collected'
                 if not time:
                     continue
                 event = {'time': time, 'time_kind': time_kind, 'kind': scan['kind'], 'target': scan['target'],
                          'title': str(record.get('title') or record.get('domain') or row.get('platform') or row.get('service') or ''),
                          'url': link, 'source_url': public_url(record.get('source_url')) or source or link,
-                         'checked_at': collected}
+                         'checked_at': '' if carried else collected}
                 if scan['kind'] == 'mentions':
                     feed = public_url(row.get('public_metadata', {}).get('source_url'))
                     if feed:
@@ -352,6 +353,10 @@ def case_timeline(case):
                         event['publisher_url'] = publisher
                 key = (event['kind'], event['target'], time, time_kind, link)
                 if key in seen:
+                    if carried:
+                        continue
+                    if not seen[key]['checked_at']:
+                        seen[key]['checked_at'] = collected
                     if record.get('title'):
                         seen[key]['title'] = str(record['title'])
                     if event.get('source_kind') == 'news_feed':

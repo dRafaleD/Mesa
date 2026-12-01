@@ -113,6 +113,28 @@ class IntelligenceCaseTests(unittest.TestCase):
         self.assertEqual({e['time_kind'] for e in events[2:]}, {'collected'})
         self.assertTrue(all(e['source_url'] == 'https://source.example/search' for e in events))
 
+    def test_timeline_does_not_re_date_retained_evidence_on_retry(self):
+        case = new_case()
+        records = [
+            {'url': 'https://news.example/undated', 'title': 'Undated'},
+            {'url': 'https://news.example/dated', 'title': 'Original', 'published': '2025-01-01'},
+        ]
+        first = record_scan(case, 'mentions', 'example.org', 'standard', [finding(records)])
+        first['checked_at'] = '2025-01-02T12:00:00+00:00'
+        retained = finding([records[0], {**records[1], 'title': 'Carried title'},
+                            {'url': 'https://news.example/only-carried', 'published': '2024-01-01'}])
+        retry = record_scan(case, 'mentions', 'example.org', 'standard',
+                            [{**retained, 'retained_from_previous_scan': True}])
+        retry['checked_at'] = '2025-02-10T12:00:00+00:00'
+
+        events = case_timeline(case)
+        self.assertEqual(len(events), 3)
+        self.assertEqual(events[0]['url'], 'https://news.example/only-carried')
+        self.assertEqual(events[0]['checked_at'], '')
+        self.assertEqual(events[1]['title'], 'Original')
+        self.assertEqual(events[2]['checked_at'], first['checked_at'])
+        self.assertEqual(events[2]['time_kind'], 'collected')
+
     def test_news_timeline_separates_feed_publisher_and_article(self):
         case = new_case()
         feed = 'https://news.google.com/rss/search?q=example'
