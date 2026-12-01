@@ -181,6 +181,22 @@ ilk görünme sırasına göre numaralanır. case-compare için aynı gruptan ik
 numarası seçin. Dizin tarama profilini, varsa UTC zamanını ve önceki taramalardan
 taşınan satırların sayısını gösterir. Hedef adları ve bulgu içerikleri dizine eklenmez.
 
+## Vaka inceleme kuyruğu
+
+**Araştırma → Zaman çizelgesi → Vaka inceleme kuyruğu** altında bir kayıt
+seçin. **Bulguya git** düğmesi inceleme sekmesinde ilgili satırı açar.
+
+```bash
+mesa --lang tr case-queue vaka.mesa.json
+mesa --lang tr case-queue vaka.mesa.json --state stale --priority high --json
+```
+
+Kuyruk bekleyen, kararsız ve kanıtı değişen bulguları önceliğe göre listeler.
+Her bulgunun son kaydını kullanırken doğrudan gözlemlere, önceki taramalardan
+taşınan satırlara göre öncelik verir. İncelemesi olmayan bir bulgunun kuyruğa
+girmesi için kayıtlı durumu found veya possible olmalıdır. En fazla 200 konum
+gösterilir. Çıktı, hedef ve notları göstermeden tarama ve satır numarası verir.
+
 ## Varlık envanteri karşılaştırması
 
 Kendi envanterinizi Mesa'nın kayıtlı alan adı raporuyla karşılaştırın. Bu işlem

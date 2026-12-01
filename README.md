@@ -553,6 +553,22 @@ numbers from the same group with case-compare. The output includes scan profiles
 UTC timestamps when available, and counts of rows carried from earlier scans.
 The index omits target names and finding contents.
 
+## Review the case-wide queue
+
+Open **Investigation → Timeline → Case review queue**. Select an entry and
+choose **Go to finding** to open the original scan row in the review panel.
+
+```bash
+mesa case-queue case.mesa.json
+mesa case-queue case.mesa.json --state stale --priority high --json
+```
+
+The queue lists pending, uncertain and changed findings in priority order.
+It uses the latest recorded observation per finding and prefers actual observations
+over rows carried from previous scans. A finding without a saved review enters
+only when its recorded status is found or possible. Up to 200 locations are
+shown. The queue reports scan and row numbers without exposing targets or notes.
+
 ## Asset inventory reconciliation
 
 Compare an inventory from your own organization with an existing Mesa JSON domain
