@@ -572,6 +572,20 @@ only when its recorded status is found or possible. Up to 200 locations are
 shown. The queue reports scan and row numbers without exposing targets or notes.
 CSV includes every match without the 200-location display limit.
 
+## Export the case timeline
+
+Export the same sourced events shown in the desktop timeline from a saved case.
+
+```bash
+mesa case-timeline case.mesa.json --json
+mesa case-timeline case.mesa.json --csv > timeline.csv
+```
+
+The output contains up to 2,000 events sorted by time. Each event retains its
+date type, source address and collection time when known. CSV protects values
+that spreadsheets may interpret as formulas. Both formats include the case's
+target names, finding titles and source URLs.
+
 ## Asset inventory reconciliation
 
 Compare an inventory from your own organization with an existing Mesa JSON domain

@@ -212,6 +212,20 @@ girmesi için kayıtlı durumu found veya possible olmalıdır. En fazla 200 kon
 gösterilir. Çıktı, hedef ve notları göstermeden tarama ve satır numarası verir.
 CSV, 200 konumluk gösterim sınırından bağımsız olarak tüm eşleşmeleri içerir.
 
+## Vaka zaman çizelgesini dışa aktarma
+
+Kayıtlı vakanın masaüstü zaman çizelgesindeki kaynaklı olayları dışa aktarabilirsiniz.
+
+```bash
+mesa --lang tr case-timeline vaka.mesa.json --json
+mesa --lang tr case-timeline vaka.mesa.json --csv > zaman-cizelgesi.csv
+```
+
+Çıktı en fazla 2.000 olayı tarih sırasıyla verir. Tarih türü, kaynak adresi ve
+biliniyorsa toplama zamanı korunur. CSV, hesap tablosunun formül olarak
+yorumlayabileceği değerleri korur. İki format da hedef adlarını, bulgu
+başlıklarını ve kaynak adreslerini içerir.
+
 ## Varlık envanteri karşılaştırması
 
 Kendi envanterinizi Mesa'nın kayıtlı alan adı raporuyla karşılaştırın. Bu işlem
