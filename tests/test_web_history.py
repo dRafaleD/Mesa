@@ -5,6 +5,8 @@ from unittest.mock import patch
 
 import httpx
 
+from utils.language import using_language
+
 from osint.web_history import research_history, research_mentions, compare_archived_pages, MAX_RESPONSE_BYTES
 
 
@@ -292,8 +294,10 @@ class WebResearchTests(unittest.IsolatedAsyncioTestCase):
             return httpx.Response(200, json=[HEADER, capture(), capture('https://example.com/other')])
 
         async with httpx.AsyncClient(transport=httpx.MockTransport(handler)) as client:
-            row, = await research_history('example.com', client, inspect_pages=True)
+            with using_language('tr'):
+                row, = await research_history('example.com', client, inspect_pages=True)
         self.assertEqual(row['status'], 'found')
+        self.assertIn('aynı adrese ait iki kayıt yok', row['detail'])
         self.assertEqual(row['public_metadata']['comparison_selection']['reason'], 'no_two_captures_of_same_url')
         self.assertEqual(len(requests), 1)
 

@@ -13,6 +13,7 @@ import xml.etree.ElementTree as ET
 import httpx
 
 from osint.domain_research import normalize_domain
+from utils.language import message
 from utils.public_data import public_url
 
 MAX_RESPONSE_BYTES = 1_000_000
@@ -162,6 +163,17 @@ async def research_history(domain, client=None, *, inspect_pages=False, on_resul
         selection = _archive_selection(row['public_metadata']['records'])
         row['public_metadata']['comparison_selection'] = selection
         selected = selection['capture_urls']
+        if selected:
+            row['detail'] = message(
+                'Selected same-page captures from {before} to {after}',
+                'Aynı sayfa için {before} ile {after} arasındaki kayıtlar seçildi',
+                before=selection['from'][:10], after=selection['to'][:10],
+            )
+        else:
+            row['detail'] = message(
+                'Archive index available. No pair of captures for the same URL in this sample.',
+                'Arşiv dizini bulundu. Bu örnekte aynı adrese ait iki kayıt yok.',
+            )
     if on_result:
         on_result(row)
     if selected:
@@ -329,6 +341,11 @@ async def compare_archived_pages(domain, archive_urls, client=None):
         if not after['links_truncated']:
             changes['removed_links'] = sorted(before_links - after_links)
         row['public_metadata']['comparison'] = changes
+        if changes['link_coverage'] == 'partial':
+            row['detail'] = message(
+                'Snapshots compared. Link coverage is partial.',
+                'Arşiv kayıtları karşılaştırıldı. Bağlantı kapsamı kısmi.',
+            )
     else:
         row['public_metadata']['comparison'] = {'status': 'unknown', 'reason': 'Two available captures of the same URL required'}
     return [row]
