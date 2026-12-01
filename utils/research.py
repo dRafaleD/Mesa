@@ -1,6 +1,6 @@
 """Portable local investigation files, field-level differences and evidence graphs."""
 from copy import deepcopy
-from datetime import datetime, timezone
+from datetime import date, datetime, timezone
 import hashlib
 import json
 
@@ -311,8 +311,19 @@ def _event_time(value):
         return ''
 
 
-def case_timeline(case):
-    """At most 2000 sourced observations, sorted oldest first; dates retain meaning."""
+TIMELINE_TIME_KINDS = ('archive', 'certificate', 'published', 'source', 'collected')
+MAX_TIMELINE_EVENTS = 2000
+
+
+def case_timeline(case, *, time_kind: str | None = None,
+                  from_date: date | None = None, to_date: date | None = None):
+    """Return matching observations in chronological order, bounded by the event limit."""
+    if time_kind is not None and time_kind not in TIMELINE_TIME_KINDS:
+        raise ValueError('Unsupported timeline date type')
+    if from_date is not None and to_date is not None and from_date > to_date:
+        raise ValueError('Start date must be on or before the end date')
+    start = from_date.isoformat() if from_date is not None else None
+    end = to_date.isoformat() if to_date is not None else None
     events, seen = [], {}
     for scan in case.get('scans', [])[:100]:
         collected = _event_time(scan.get('checked_at'))
@@ -327,19 +338,23 @@ def case_timeline(case):
                 link = next((value for key in ('archive_url', 'url', 'source_url') if (value := public_url(record.get(key)))), '')
                 if not link:
                     continue
-                time, time_kind = '', ''
+                time, event_kind = '', ''
                 date_keys = (('certificate_timestamp', 'certificate'), ('timestamp', 'archive'), ('archived_at', 'archive'), ('published_at', 'published'),
                              ('published', 'published'), ('date', 'source'))
                 for key, meaning in date_keys:
                     time = _event_time(record.get(key))
                     if time:
-                        time_kind = meaning
+                        event_kind = meaning
                         break
                 if not time and not carried:
-                    time, time_kind = collected, 'collected'
+                    time, event_kind = collected, 'collected'
                 if not time:
                     continue
-                event = {'time': time, 'time_kind': time_kind, 'kind': scan['kind'], 'target': scan['target'],
+                day = time[:10]
+                if ((time_kind is not None and event_kind != time_kind)
+                        or (start is not None and day < start) or (end is not None and day > end)):
+                    continue
+                event = {'time': time, 'time_kind': event_kind, 'kind': scan['kind'], 'target': scan['target'],
                          'title': str(record.get('title') or record.get('domain') or row.get('platform') or row.get('service') or ''),
                          'url': link, 'source_url': public_url(record.get('source_url')) or source or link,
                          'checked_at': '' if carried else collected}
@@ -351,7 +366,7 @@ def case_timeline(case):
                     publisher = public_url(record.get('source_url'))
                     if publisher and publisher != event['source_url']:
                         event['publisher_url'] = publisher
-                key = (event['kind'], event['target'], time, time_kind, link)
+                key = (event['kind'], event['target'], time, event_kind, link)
                 if key in seen:
                     if carried:
                         continue
@@ -364,7 +379,7 @@ def case_timeline(case):
                         seen[key]['source_url'] = event['source_url']
                     if event.get('publisher_url'):
                         seen[key]['publisher_url'] = event['publisher_url']
-                elif len(events) < 2000:
+                elif len(events) < MAX_TIMELINE_EVENTS:
                     seen[key] = event
                     events.append(event)
     return sorted(events, key=lambda item: (item['time'], item['kind'], item['target'], item['url']))
