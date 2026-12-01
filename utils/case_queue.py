@@ -16,6 +16,11 @@ MAX_LOCATIONS = 200
 def collect_case_queue(case: dict) -> list[dict]:
     validate_case(case)
     observations, legacy_keys = index_case_observations(case, INTELLIGENCE_KINDS)
+    return collect_indexed_queue(case, observations, legacy_keys)
+
+
+def collect_indexed_queue(case: dict, observations: dict, legacy_keys: dict) -> list[dict]:
+    """Collect review locations for an already validated and indexed case."""
     reviews = case.get("reviews", {})
     # Prefer the current key. Where legacy labels changed, prefer the most recently
     # saved unambiguous review, with the key as a deterministic tiebreaker.

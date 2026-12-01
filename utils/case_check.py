@@ -17,9 +17,14 @@ def _valid_timestamp(value: str) -> bool:
 
 def check_case(case: dict) -> dict:
     validate_case(case)
+    latest, legacy_keys = index_case_observations(case, INTELLIGENCE_KINDS)
+    return check_indexed_case(case, latest, legacy_keys)
+
+
+def check_indexed_case(case: dict, latest: dict, legacy_keys: dict) -> dict:
+    """Inspect an already validated and indexed case."""
     scans = case["scans"]
     reviews = case.get("reviews", {})
-    latest, legacy_keys = index_case_observations(case, INTELLIGENCE_KINDS)
     malformed_timestamps = 0
     stopped = 0
     row_count = 0
