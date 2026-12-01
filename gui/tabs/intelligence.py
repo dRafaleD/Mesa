@@ -63,9 +63,15 @@ class IntelligenceTabMixin:
         for event in case_timeline(self._case):
             meaning = {'archive': message('Archive capture', 'Arşiv kaydı'), 'published': message('Publication date', 'Yayın tarihi'), 'certificate': message('Certificate record', 'Sertifika kaydı'),
                        'source': 'Kaynak tarihi', 'collected': message('Collection time', 'Toplama zamanı')}.get(event['time_kind'], event['time_kind'])
-            lines.append(f"{event['time']} · {meaning} · {event['target']}\n"
-                         f"  {event['title']}\n  {event.get('url', '')}\n"
-                          + message("  Source: {source}\n  Collected: {checked}\n", "  Kaynak: {source}\n  Toplandı: {checked}\n", source=event.get("source_url", ""), checked=event.get("checked_at", "")))
+            label = (message("News feed", "Haber akışı") if event.get("source_kind") == "news_feed"
+                     else message("Source", "Kaynak"))
+            detail = (f"{event['time']} · {meaning} · {event['target']}\n"
+                      f"  {event['title']}\n  {event.get('url', '')}\n"
+                      f"  {label}: {event['source_url']}\n")
+            if event.get("publisher_url"):
+                detail += message("  Publisher: {url}\n", "  Yayıncı: {url}\n", url=event["publisher_url"])
+            detail += message("  Collected: {checked}\n", "  Toplandı: {checked}\n", checked=event["checked_at"])
+            lines.append(detail)
         if len(lines) == 3:
             lines.append(message('No dated findings yet.', 'Henüz tarihli bir bulgu yok.'))
         self._set_box(self.timeline_box, '\n'.join(lines))

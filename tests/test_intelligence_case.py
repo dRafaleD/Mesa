@@ -113,6 +113,26 @@ class IntelligenceCaseTests(unittest.TestCase):
         self.assertEqual({e['time_kind'] for e in events[2:]}, {'collected'})
         self.assertTrue(all(e['source_url'] == 'https://source.example/search' for e in events))
 
+    def test_news_timeline_separates_feed_publisher_and_article(self):
+        case = new_case()
+        feed = 'https://news.google.com/rss/search?q=example'
+        publisher = 'https://publisher.example/'
+        article = 'https://news.google.com/rss/articles/example'
+        row = finding([{'url': article, 'source_url': publisher, 'title': 'Article', 'date': '2025-01-01'}])
+        row['public_metadata']['source_url'] = feed
+        record_scan(case, 'mentions', 'example.org', 'standard', [row, row])
+        event, = case_timeline(case)
+        self.assertEqual(event['url'], article)
+        self.assertEqual(event['source_url'], feed)
+        self.assertEqual(event['source_kind'], 'news_feed')
+        self.assertEqual(event['publisher_url'], publisher)
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / 'report.html'
+            export_case_html(path, case)
+            report = path.read_text(encoding='utf-8')
+        self.assertIn(f'href="{feed}">Haber akışı', report)
+        self.assertIn(f'href="{publisher}">Yayıncı', report)
+
     def test_html_escapes_titles_notes_and_rejects_unsafe_links(self):
         case = new_case('<script>title</script>')
         case['notes'] = '<img src=x onerror=alert(1)>'

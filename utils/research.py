@@ -342,10 +342,23 @@ def case_timeline(case):
                          'title': str(record.get('title') or record.get('domain') or row.get('platform') or row.get('service') or ''),
                          'url': link, 'source_url': public_url(record.get('source_url')) or source or link,
                          'checked_at': collected}
+                if scan['kind'] == 'mentions':
+                    feed = public_url(row.get('public_metadata', {}).get('source_url'))
+                    if feed:
+                        event['source_url'] = feed
+                        event['source_kind'] = 'news_feed'
+                    publisher = public_url(record.get('source_url'))
+                    if publisher and publisher != event['source_url']:
+                        event['publisher_url'] = publisher
                 key = (event['kind'], event['target'], time, time_kind, link)
                 if key in seen:
                     if record.get('title'):
                         seen[key]['title'] = str(record['title'])
+                    if event.get('source_kind') == 'news_feed':
+                        seen[key]['source_kind'] = 'news_feed'
+                        seen[key]['source_url'] = event['source_url']
+                    if event.get('publisher_url'):
+                        seen[key]['publisher_url'] = event['publisher_url']
                 elif len(events) < 2000:
                     seen[key] = event
                     events.append(event)
@@ -403,7 +416,13 @@ td, th { padding: 0.4rem; border-bottom: 1px solid #333; text-align: left; verti
     parts.append('<section id="timeline"><h2>Kaynaklı zaman çizelgesi</h2><p>En fazla 2000 olay gösterilir. Toplama zamanı yayın veya arşiv tarihi değildir. Tarihsiz veya geçersiz tarihli kayıtlar yalnızca toplama zamanı ile gösterilir. Sınırlı kaynak kapsamı, olayın yokluğunu kanıtlamaz.</p><table><tr><th>Zaman ve türü</th><th>Bulgu</th><th>Kaynak</th></tr>')
     for event in timeline:
         # URLs have already passed public_url; escaping protects attribute context.
-        parts.append('<tr><td>' + escape(event['time']) + ' · ' + escape(event['time_kind']) + '</td><td>' + escape(event['target'] + ' · ' + event['title']) + '</td><td><a rel="noreferrer noopener" href="' + escape(event['url'], quote=True) + '">Kayıt</a> · <a rel="noreferrer noopener" href="' + escape(event['source_url'], quote=True) + '">Kaynak</a></td></tr>')
+        source_label = 'Haber akışı' if event.get('source_kind') == 'news_feed' else 'Kaynak'
+        links = ('<a rel="noreferrer noopener" href="' + escape(event['url'], quote=True) + '">Kayıt</a>'
+                 + ' · <a rel="noreferrer noopener" href="' + escape(event['source_url'], quote=True) + '">' + source_label + '</a>')
+        if event.get('publisher_url'):
+            links += ' · <a rel="noreferrer noopener" href="' + escape(event['publisher_url'], quote=True) + '">Yayıncı</a>'
+        parts.append('<tr><td>' + escape(event['time']) + ' · ' + escape(event['time_kind']) + '</td><td>'
+                     + escape(event['target'] + ' · ' + event['title']) + '</td><td>' + links + '</td></tr>')
     parts.append('</table></section>')
     for index, scan in enumerate(case['scans'], start=1):
         graph = graph_for_scan(scan, case.get('decisions'))
