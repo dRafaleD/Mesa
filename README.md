@@ -574,11 +574,13 @@ CSV includes every match without the 200-location display limit.
 
 ## Export the case timeline
 
-Export the same sourced events shown in the desktop timeline from a saved case.
+Use the date-type menu in **Investigation → Timeline** to narrow the view.
+For export, use the equivalent date-type filter or inclusive UTC date bounds.
 
 ```bash
 mesa case-timeline case.mesa.json --json
 mesa case-timeline case.mesa.json --csv > timeline.csv
+mesa case-timeline case.mesa.json --time-kind published --from 2025-01-01 --to 2025-01-31 --json
 ```
 
 The output contains up to 2,000 events sorted by time. Each event retains its

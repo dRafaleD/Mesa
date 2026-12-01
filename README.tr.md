@@ -215,11 +215,14 @@ CSV, 200 konumluk gösterim sınırından bağımsız olarak tüm eşleşmeleri 
 
 ## Vaka zaman çizelgesini dışa aktarma
 
-Kayıtlı vakanın masaüstü zaman çizelgesindeki kaynaklı olayları dışa aktarabilirsiniz.
+**Araştırma → Zaman çizelgesi** bölümünde tarih türü menüsüyle görünümü
+filtreleyin. Terminalde tarih türü ve UTC tarih aralığı kullanılabilir.
+Başlangıç ve bitiş günleri aralığa dahildir.
 
 ```bash
 mesa --lang tr case-timeline vaka.mesa.json --json
 mesa --lang tr case-timeline vaka.mesa.json --csv > zaman-cizelgesi.csv
+mesa --lang tr case-timeline vaka.mesa.json --time-kind published --from 2025-01-01 --to 2025-01-31 --json
 ```
 
 Çıktı en fazla 2.000 olayı tarih sırasıyla verir. Tarih türü, kaynak adresi ve
